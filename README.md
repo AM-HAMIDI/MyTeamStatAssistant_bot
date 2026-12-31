@@ -1,7 +1,7 @@
 # MyTeamStatAssistant
 
 [@MyTeamStatAssistant_bot](https://t.me/MyTeamStatAssistant_bot) is a personal developer assistant for Telegram, written in Python.
-It currently offers basic commands. GitHub and coding agent alerts are planned.
+It can list your unread GitHub notifications. Automatic alerts and coding agent alerts are planned.
 
 ## Current status
 
@@ -10,8 +10,9 @@ It currently offers basic commands. GitHub and coding agent alerts are planned.
 | `/start`, `/help`, `/add`, echo, menu buttons | Done |
 | `.env` settings and proxy support | Done |
 | Modular package structure | Done |
-| Owner-only access | Next |
-| GitHub alerts | Planned |
+| Owner-only access | Done |
+| View unread GitHub notifications | Done |
+| Automatic GitHub alerts | Next |
 | Database | Planned |
 | Claude Code alerts | Planned |
 
@@ -27,6 +28,9 @@ cp -n .env.example .env   # then put your token in .env
 myteamstat                # or: python -m myteamstat
 ```
 
+Also set `OWNER_ID` (your Telegram user id, shown in the terminal when a blocked
+message arrives) and `GITHUB_PAT` (classic token with the `notifications` scope).
+
 Get a token from [@BotFather](https://t.me/BotFather). Never commit `.env`.
 
 ## Commands
@@ -36,6 +40,7 @@ Get a token from [@BotFather](https://t.me/BotFather). Never commit `.env`.
 | `/start` | Show the menu |
 | `/help` | List commands |
 | `/add 2 3` | Add numbers |
+| `/notifications` | Unread GitHub notifications |
 | any text | The bot repeats it |
 
 ## Project structure
@@ -44,9 +49,9 @@ Get a token from [@BotFather](https://t.me/BotFather). Never commit `.env`.
 src/myteamstat/
 ├── bot.py             # builds and starts the app
 ├── config.py          # reads .env
-├── authorization.py   # access control (planned)
+├── authorization.py   # owner-only access
 ├── handlers/          # Telegram commands and buttons
-├── github/            # GitHub API features (planned)
+├── github/            # GitHub API features
 ├── database/          # SQLite storage (planned)
 └── agent/claude/      # Claude Code integration (planned)
 tests/
@@ -62,7 +67,7 @@ tests/
 ## Roadmap
 
 - [x] **0.1** Basic bot and project structure
-- [ ] **0.2** Owner-only access and GitHub connection
+- [x] **0.2** Owner-only access and GitHub connection
 - [ ] **0.3** Pull request alerts without duplicates (SQLite)
 - [ ] **0.4** Invitations and other GitHub notifications
 - [ ] **0.5** Claude Code task alerts

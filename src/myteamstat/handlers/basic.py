@@ -13,12 +13,14 @@ HELP_TEXT = (
     "/start - show the menu\n"
     "/help - list commands\n"
     "/add 2 3 - add numbers\n"
+    "/notifications - unread GitHub notifications\n"
     "Send any text and I will repeat it."
 )
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     keyboard = InlineKeyboardMarkup([[
+        InlineKeyboardButton("GitHub", callback_data="github"),
         InlineKeyboardButton("About", callback_data="about"),
         InlineKeyboardButton("Help", callback_data="help"),
     ]])
