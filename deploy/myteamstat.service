@@ -1,0 +1,12 @@
+[Unit]
+Description=MyTeamStatAssistant Telegram bot
+
+[Service]
+# %h is your home folder
+WorkingDirectory=%h/Desktop/Projects/MyTeamStatAssistant_bot
+ExecStart=%h/Desktop/Projects/MyTeamStatAssistant_bot/.venv/bin/myteamstat
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
