@@ -11,7 +11,9 @@ ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 @dataclass(frozen=True)
 class Settings:
     token: str
-    proxy_url: str | None
+    proxy_url: str | None = None
+    owner_id: int | None = None
+    github_token: str | None = None
 
 
 def load_settings() -> Settings:
@@ -19,4 +21,10 @@ def load_settings() -> Settings:
     token = os.getenv("HTTP_API")
     if not token:
         raise SystemExit("Set HTTP_API in the .env file first.")
-    return Settings(token=token, proxy_url=os.getenv("PROXY_URL") or None)
+    owner = os.getenv("OWNER_ID")
+    return Settings(
+        token=token,
+        proxy_url=os.getenv("PROXY_URL") or None,
+        owner_id=int(owner) if owner else None,
+        github_token=os.getenv("GITHUB_PAT") or None,
+    )
