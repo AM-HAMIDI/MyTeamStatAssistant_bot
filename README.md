@@ -1,7 +1,7 @@
 # MyTeamStatAssistant
 
 [@MyTeamStatAssistant_bot](https://t.me/MyTeamStatAssistant_bot) is a personal developer assistant for Telegram, written in Python.
-It can list your unread GitHub notifications. Automatic alerts and coding agent alerts are planned.
+It can list your unread GitHub notifications. It also sends new ones automatically. Coding agent alerts are planned.
 
 ## Current status
 
@@ -12,7 +12,7 @@ It can list your unread GitHub notifications. Automatic alerts and coding agent 
 | Modular package structure | Done |
 | Owner-only access | Done |
 | View unread GitHub notifications | Done |
-| Automatic GitHub alerts | Next |
+| Automatic GitHub alerts | Done |
 | Database | Planned |
 | Claude Code alerts | Planned |
 
@@ -32,6 +32,20 @@ Also set `OWNER_ID` (your Telegram user id, shown in the terminal when a blocked
 message arrives) and `GITHUB_PAT` (classic token with the `notifications` scope).
 
 Get a token from [@BotFather](https://t.me/BotFather). Never commit `.env`.
+
+## Run as a service
+
+Check the paths in `deploy/myteamstat.service`, then:
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp deploy/myteamstat.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now myteamstat
+journalctl --user -u myteamstat -f   # logs
+```
+
+`POLL_MINUTES` in `.env` sets how often GitHub is checked (default 5).
 
 ## Commands
 

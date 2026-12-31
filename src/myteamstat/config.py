@@ -14,6 +14,8 @@ class Settings:
     proxy_url: str | None = None
     owner_id: int | None = None
     github_token: str | None = None
+    poll_minutes: int = 5
+    db_path: Path = ENV_FILE.parent / "myteamstat.db"
 
 
 def load_settings() -> Settings:
@@ -27,4 +29,5 @@ def load_settings() -> Settings:
         proxy_url=os.getenv("PROXY_URL") or None,
         owner_id=int(owner) if owner else None,
         github_token=os.getenv("GITHUB_PAT") or None,
+        poll_minutes=max(1, int(os.getenv("POLL_MINUTES") or 5)),
     )
