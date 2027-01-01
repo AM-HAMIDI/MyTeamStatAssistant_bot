@@ -15,7 +15,7 @@ def fail_dead_tasks(store) -> None:
     """A crash or power cut ends Claude Code without any report."""
     for task in store.running():
         if task["process"] and not is_alive(task["process"]):
-            store.fail_task(task["id"], "Claude Code stopped unexpectedly")
+            store.fail_session(task["session_id"], "Claude Code stopped unexpectedly")
 
 
 async def check_claude(context: ContextTypes.DEFAULT_TYPE) -> None:
