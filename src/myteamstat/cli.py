@@ -46,13 +46,15 @@ def claude(action: str) -> None:
 def preview(folder: str) -> None:
     from pathlib import Path
 
-    from myteamstat.agent.claude.example import example_board
+    from myteamstat.example import example_board, example_summary
+    from myteamstat.images.summary import draw_summary
     from myteamstat.images.task_table import draw_task_table
     from myteamstat.themes import all_themes
     target = Path(folder)
     target.mkdir(parents=True, exist_ok=True)
     for name, theme in all_themes().items():
         (target / f"{name}.png").write_bytes(draw_task_table(example_board(), theme))
+        (target / f"{name}-summary.png").write_bytes(draw_summary(example_summary(), theme))
         print(target / f"{name}.png")
 
 
