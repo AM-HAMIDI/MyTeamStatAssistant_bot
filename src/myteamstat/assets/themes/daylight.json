@@ -1,0 +1,44 @@
+{
+  "title": "Daylight",
+  "colors": {
+    "background": "#f1f5f9",
+    "card": "#ffffff",
+    "line": "#e2e8f0",
+    "text": "#0f172a",
+    "muted": "#566275",
+    "running": "#0369a1",
+    "remaining": "#a85507",
+    "done": "#047857",
+    "failed": "#be123c"
+  },
+  "buttons": {
+    "tasks": {
+      "icon": "🗒",
+      "style": "primary"
+    },
+    "github": {
+      "icon": "🐱"
+    },
+    "claude": {
+      "icon": "✨"
+    },
+    "summary": {
+      "icon": "📈"
+    },
+    "theme": {
+      "icon": "🎨"
+    },
+    "help": {
+      "icon": "💡"
+    }
+  },
+  "icons": {
+    "running": "🔵",
+    "remaining": "🟡",
+    "done": "🟢",
+    "failed": "🔴",
+    "warning": "⚠️",
+    "reset": "🔁",
+    "waiting": "🙋"
+  }
+}

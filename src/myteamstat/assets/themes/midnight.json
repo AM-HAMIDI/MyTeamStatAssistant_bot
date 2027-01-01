@@ -10,5 +10,35 @@
     "remaining": "#fbbf24",
     "done": "#34d399",
     "failed": "#fb7185"
+  },
+  "buttons": {
+    "tasks": {
+      "icon": "📋",
+      "style": "primary"
+    },
+    "github": {
+      "icon": "🐙"
+    },
+    "claude": {
+      "icon": "🤖"
+    },
+    "summary": {
+      "icon": "📊"
+    },
+    "theme": {
+      "icon": "🎨"
+    },
+    "help": {
+      "icon": "❓"
+    }
+  },
+  "icons": {
+    "running": "🔄",
+    "remaining": "⏳",
+    "done": "✅",
+    "failed": "❌",
+    "warning": "⚠️",
+    "reset": "♻️",
+    "waiting": "✋"
   }
 }
