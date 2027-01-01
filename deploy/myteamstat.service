@@ -1,12 +1,15 @@
+# Template: deploy/install.sh replaces @PROJECT_DIR@ and installs it
 [Unit]
 Description=MyTeamStatAssistant Telegram bot
+# Never give up, for example while the network or proxy is still starting
+StartLimitIntervalSec=0
 
 [Service]
-# %h is your home folder
-WorkingDirectory=%h/Desktop/Projects/MyTeamStatAssistant_bot
-ExecStart=%h/Desktop/Projects/MyTeamStatAssistant_bot/.venv/bin/myteamstat
-Restart=on-failure
-RestartSec=10
+WorkingDirectory=@PROJECT_DIR@
+ExecStart="@PROJECT_DIR@/.venv/bin/python" -m myteamstat
+Restart=always
+RestartSec=15
+NoNewPrivileges=true
 
 [Install]
 WantedBy=default.target
