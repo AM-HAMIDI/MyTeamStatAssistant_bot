@@ -1,6 +1,6 @@
 name: Build executables
 
-# A version tag such as v1.0.0 also publishes a release
+# A version tag such as v1.1.0 also publishes a release
 on:
   push:
     tags: ["v*"]
