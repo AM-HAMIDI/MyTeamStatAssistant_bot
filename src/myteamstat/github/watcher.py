@@ -12,6 +12,7 @@ from myteamstat.github.pr import (
     add_branches,
     api_url,
     fetch_incoming,
+    fetch_mine,
     fetch_refused,
     format_prs,
     login,
@@ -44,12 +45,17 @@ async def _send_new(context, items: list[dict], to_text, buttons: bool = False) 
 async def check_prs(context) -> list[dict]:
     github = github_of(context.bot_data)
 
-    async def to_text(batch):
-        return format_prs([await add_branches(pr, github) for pr in batch], "New pull requests:")
+    def text_with(title: str):
+        async def to_text(batch):
+            return format_prs([await add_branches(pr, github) for pr in batch], title)
+        return to_text
 
-    prs = await fetch_incoming(github)
-    await _send_new(context, prs, to_text, buttons=True)
-    return prs
+    incoming = await fetch_incoming(github)
+    await _send_new(context, incoming, text_with("New pull requests:"), buttons=True)
+    mine = await fetch_mine(github)
+    await _send_new(context, mine, text_with("Your pull request is open. Press it to check, "
+                                             "comment or merge:"), buttons=True)
+    return incoming + mine
 
 
 async def check_refused(context) -> None:

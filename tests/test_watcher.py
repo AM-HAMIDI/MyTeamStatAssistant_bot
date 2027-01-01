@@ -22,7 +22,7 @@ INVITE = {"id": "invite:3", "updated_at": "2027-01-01T10:00:00Z", "repo": "org/t
 @pytest.fixture
 def github(monkeypatch):
     """A fake GitHub. Replace a list with an exception to make that check fail."""
-    fake = SimpleNamespace(unread=[], prs=[], invitations=[], refused=([], []), messages=[])
+    fake = SimpleNamespace(unread=[], prs=[], mine=[], invitations=[], refused=([], []), messages=[])
 
     def reader(name):
         async def fetch(*args, **kwargs):
@@ -37,9 +37,11 @@ def github(monkeypatch):
 
     async def send_message(chat_id, text, reply_markup=None):
         fake.messages.append(text)
+        fake.markup = reply_markup
 
     monkeypatch.setattr(watcher, "fetch_unread", reader("unread"))
     monkeypatch.setattr(watcher, "fetch_incoming", reader("prs"))
+    monkeypatch.setattr(watcher, "fetch_mine", reader("mine"))
     monkeypatch.setattr(watcher, "fetch_invitations", reader("invitations"))
     monkeypatch.setattr(watcher, "fetch_refused", reader("refused"))
     monkeypatch.setattr(watcher, "add_branches", add_branches)
@@ -75,6 +77,14 @@ def test_pull_request_is_announced_once(github):
     github.prs = []  # closed, but the notification is still unread
     github.check()
     assert len(github.messages) == 1
+
+
+def test_own_pull_request_is_announced_once_with_a_button(github):
+    github.mine = [PR]
+    github.check()
+    github.check()
+    assert len(github.messages) == 1 and "Your pull request is open" in github.messages[0]
+    assert github.markup.inline_keyboard[0][0].callback_data == "pr:show:1"
 
 
 def test_later_activity_on_pull_request_is_sent(github):

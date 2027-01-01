@@ -40,6 +40,7 @@ it in your code editor.
 
 You get a message when:
 
+- you open one, with a button to check, comment or merge it
 - a reviewer requests changes, with the review and up to five comments on the code
 - someone else closes your pull request without merging it, with the last comment
 
