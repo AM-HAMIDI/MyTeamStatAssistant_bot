@@ -1,13 +1,10 @@
 """Repository invitations waiting for your answer."""
-import httpx
-
-from myteamstat.github.client import get_json
+from myteamstat.github.client import GitHub
 
 
-async def fetch_invitations(token: str, proxy_url: str | None = None,
-                            transport: httpx.AsyncBaseTransport | None = None) -> list[dict]:
+async def fetch_invitations(github: GitHub) -> list[dict]:
     """Needs the `repo:invite` or `repo` token scope; GitHub answers 404 without it."""
-    items = await get_json("/user/repository_invitations", token, proxy_url, transport)
+    items = await github.get("/user/repository_invitations")
     return [{
         "id": f"invite:{item['id']}",
         "updated_at": item["created_at"],

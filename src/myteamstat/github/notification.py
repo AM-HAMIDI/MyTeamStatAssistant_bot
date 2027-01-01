@@ -1,9 +1,7 @@
 """Read unread GitHub notifications."""
 import re
 
-import httpx
-
-from myteamstat.github.client import get_json
+from myteamstat.github.client import GitHub
 
 REASONS = {
     "assign": "assigned to you",
@@ -20,10 +18,8 @@ REASONS = {
 }
 
 
-async def fetch_unread(token: str, proxy_url: str | None = None,
-                       transport: httpx.AsyncBaseTransport | None = None,
-                       limit: int = 10) -> list[dict]:
-    return await get_json("/notifications", token, proxy_url, transport, per_page=limit)
+async def fetch_unread(github: GitHub, limit: int = 10) -> list[dict]:
+    return await github.get("/notifications", per_page=limit)
 
 
 def web_url(item: dict) -> str:

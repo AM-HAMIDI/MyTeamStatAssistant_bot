@@ -2,6 +2,7 @@ import asyncio
 
 import httpx
 
+from myteamstat.github.client import GitHub
 from myteamstat.github.notification import fetch_unread, format_notifications, web_url
 
 ITEM = {"repository": {"full_name": "me/app"}, "subject": {"title": "Fix bug"},
@@ -13,7 +14,7 @@ def test_fetch_sends_token():
         assert request.headers["Authorization"] == "Bearer abc"
         return httpx.Response(200, json=[ITEM])
 
-    items = asyncio.run(fetch_unread("abc", transport=httpx.MockTransport(fake_github)))
+    items = asyncio.run(fetch_unread(GitHub("abc", transport=httpx.MockTransport(fake_github))))
     assert items == [ITEM]
 
 

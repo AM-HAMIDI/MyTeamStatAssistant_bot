@@ -79,16 +79,19 @@ def bot(tmp_path, monkeypatch):
         return [(name, data) for name, data in calls
                 if name in ("sendMessage", "editMessageText", "sendPhoto", "editMessageMedia")]
 
-    def message(text, user=OWNER):
+    def message(text, user=OWNER, reply_to=None):
         entities = [MessageEntity("bot_command", 0, len(text.split()[0]))] if text[0] == "/" else []
         chat = Chat(1, "private")
         chat.set_bot(app.bot)
-        item = Message(5, datetime.now(timezone.utc), chat, from_user=user, text=text, entities=entities)
+        item = Message(5, datetime.now(timezone.utc), chat, from_user=user, text=text, entities=entities,
+                       reply_to_message=reply_to)
         item.set_bot(app.bot)
         return item
 
-    def send(text, user=OWNER):
-        return process(message=message(text, user))
+    def send(text, user=OWNER, answer_to=None):
+        """`answer_to` is the text of an earlier message from the bot."""
+        asked = message(answer_to, app.bot.bot) if answer_to else None
+        return process(message=message(text, user, asked))
 
     def press(data):
         query = CallbackQuery("1", OWNER, "1", data=data, message=message("old"))
