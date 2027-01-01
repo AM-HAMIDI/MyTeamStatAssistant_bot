@@ -23,7 +23,7 @@ It also keeps a table of your Claude Code tasks: running, done and failed.
 | Pull request and invitation alerts | Done |
 | SQLite database (no duplicate alerts) | Done |
 | Claude Code task alerts | Done |
-| Claude Code task table (`/tasks`) | Done |
+| Task table as an image: running, remaining, done, failed | Done |
 | Claude usage reset alerts and countdown | Done |
 | Service that starts with the device (Linux, macOS, Windows, Android) | Done |
 | Main buttons: Tasks, GitHub, Claude | Done |
@@ -82,7 +82,7 @@ Install **Termux** and **Termux:Boot** from F-Droid, and open Termux:Boot once. 
 project into Termux, then in its folder:
 
 ```bash
-pkg install python
+pkg install python python-pillow
 pip install -e .
 myteamstat init                # then: nano .env
 myteamstat service install
@@ -154,32 +154,21 @@ Run it again after an update of the bot, in case it uses new hooks.
 
 ### Task table
 
-```
-   STATUS  TASK             TIME
-🔄 running #12 my-app       4m
-🔄 running ↳ Explore        1m
-✅ done    #11 website      12m
-❌ failed  #10 my-app       2m
-   rate limit
-```
+![The task table](docs/images/tasks.png)
 
-One task is one prompt you send, until Claude finishes answering it. `↳` marks a
-subagent; these are listed but send no alert. The table shows running tasks and the
-10 that ended last.
-
-| Status | When |
+| Section | Content |
 |---|---|
-| running | Claude is working, or waiting for your permission |
-| done | Claude finished its answer. This does not check that the answer is right |
-| failed | An error, a closed session, a crash, or an interruption |
+| Running | Prompts Claude is working on, with a progress bar when it has a plan. `↳` is a subagent |
+| Remaining | Planned steps that are not finished yet |
+| Done | Claude finished its answer. This does not check that the answer is right |
+| Failed | An error, a closed session, a crash, or you pressed Esc |
 
-Claude Code does not report a press of Esc, so that task stays `running` until your
-next prompt or the end of the session. A prompt you queue while Claude is working
-looks the same to the bot. In both cases the earlier task ends as `failed`, with the
-note `replaced by next prompt`, and sends no alert.
-
-Detecting crashed sessions needs Linux or Android. Elsewhere such a task stays
-`running` until the next prompt in that session.
+- **Remaining is often empty.** Opus 4.8, Sonnet 5 and newer models do not write a plan
+  unless you start Claude Code with `CLAUDE_CODE_ENABLE_TODO_TOOLS=1 claude`.
+- Names of steps and prompts are hidden until you set `CLAUDE_SHOW_TITLES=1`.
+- When you queue a prompt while Claude works, both tasks end together with one alert.
+- Seeing that you pressed Esc needs Claude Code 2.1.335 or newer.
+- Detecting crashed sessions needs Linux or Android.
 
 ## Buttons and commands
 
@@ -241,7 +230,8 @@ One SQLite file, `myteamstat.db`, next to `.env`. It is created and upgraded by 
 | Table | Content |
 |---|---|
 | `sent` | GitHub alerts already sent, kept for 180 days |
-| `claude_tasks` | The last 200 Claude Code tasks and subagents |
+| `claude_tasks` | The last 500 Claude Code tasks and subagents |
+| `claude_steps` | Steps Claude planned |
 | `claude_usage` | Newest state of each usage limit |
 | `claude_events` | Claude alerts waiting to be sent |
 
@@ -267,7 +257,8 @@ files. Do not use `;` inside comments or text in them.
 - [x] **0.6** Usage reset countdown and alerts
 - [x] **0.7** Claude Code task table
 - [x] **0.8** Main buttons, every system, migrations, GitHub workflows
-- [ ] **0.9** Claude alerts from a laptop when the bot runs on a server
+- [x] **1.0** First release, with the task table as an image
+- [ ] Claude alerts from a laptop when the bot runs on a server
 
 ## Tests and releases
 
@@ -283,7 +274,7 @@ pytest
 To publish a release, change `__version__` in `src/myteamstat/__init__.py`, commit, then:
 
 ```bash
-git tag v0.8.0 && git push origin v0.8.0
+git tag v1.0.0 && git push origin v1.0.0
 ```
 
 ## Troubleshooting

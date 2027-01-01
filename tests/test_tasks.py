@@ -1,10 +1,12 @@
 import os
 import subprocess
+from html import unescape
 
 import pytest
 
 from myteamstat.agent.claude import process, recorder, watcher
-from myteamstat.agent.claude.messages import format_tasks
+from myteamstat.agent.claude.board import LIMITS, build_board
+from myteamstat.agent.claude.messages import format_board
 from myteamstat.config import Settings
 
 
@@ -18,19 +20,19 @@ def send(claude):
 
 
 def table(claude, titles=False):
-    return format_tasks(claude.store.running(), claude.store.recent(), titles)
+    return format_board(build_board(claude.store, titles))
 
 
 def test_finished_task_is_announced_once(claude, send):
     send("UserPromptSubmit", prompt="secret plan")
     claude.check()
-    assert claude.messages == [] and "1 running" in table(claude)
+    assert claude.messages == [] and "Running</b>: 1" in table(claude)
     claude.clock.value += 600
     send("Stop")
     claude.check()
     claude.check()
     assert claude.messages == ["✅ Task #1 finished in app (10m)."]
-    assert "✅ done" in table(claude) and "0 running" in table(claude)
+    assert "Done</b>: 1" in table(claude) and "Running</b>: 0" in table(claude)
 
 
 def test_prompt_is_shown_only_when_allowed(claude, send):
@@ -61,15 +63,63 @@ def test_failed_task(claude, send, event, extra, reason):
     send(event, **extra)
     claude.check()
     assert claude.messages == [f"❌ Task #1 failed in app after 2m: {reason}."]
-    assert "❌ failed" in table(claude)
+    assert "Failed</b>: 1" in table(claude) and reason in table(claude)
 
 
-def test_replaced_task_fails_without_an_alert(claude, send):
+def test_interrupted_task_fails_without_an_alert(claude, send):
     send("UserPromptSubmit")
-    send("UserPromptSubmit")
+    send("Interrupt", source="user", reason="stop")
     claude.check()
-    assert claude.messages == []
-    assert len(claude.store.running()) == 1 and "replaced by next prompt" in table(claude)
+    assert claude.messages == [] and claude.store.running() == []
+    assert "interrupted" in table(claude)
+
+
+def test_queued_prompts_end_together_with_one_alert(claude, send):
+    send("UserPromptSubmit")
+    send("UserPromptSubmit")
+    assert len(claude.store.running()) == 2
+    send("Stop")
+    claude.check()
+    assert claude.messages == ["✅ Task #2 finished in app (0s)."]
+    assert "Done</b>: 2" in table(claude)
+
+
+def test_task_waits_for_its_background_subagents(claude, send):
+    send("UserPromptSubmit")
+    send("Stop", background_tasks=[{"id": "1", "type": "subagent", "status": "running"}])
+    assert len(claude.store.running()) == 1
+    send("Stop", background_tasks=[{"id": "2", "type": "shell", "status": "running"}])
+    assert claude.store.running() == []
+
+
+def test_planned_steps_show_progress_and_what_remains(claude, send):
+    send("UserPromptSubmit")
+    send("TaskCreated", task_id="1", task_subject="Read code")
+    send("TaskCreated", task_id="2", task_subject="Write tests")
+    send("TaskCompleted", task_id="1")
+    board = build_board(claude.store, show_titles=True)
+    assert board.rows["running"][0].steps == (1, 2)
+    assert [row.name for row in board.rows["remaining"]] == ["Write tests"]
+    assert "Write tests" not in table(claude)  # hidden unless titles are allowed
+    send("SessionEnd")
+    assert build_board(claude.store, True).counts["remaining"] == 0
+
+
+def test_finished_plan_does_not_count_for_the_next_task(claude, send):
+    send("UserPromptSubmit")
+    send("TaskCreated", task_id="1", task_subject="Read code")
+    send("TaskCompleted", task_id="1")
+    send("Stop")
+    send("UserPromptSubmit")
+    assert build_board(claude.store, True).rows["running"][0].steps is None
+
+
+def test_totals_count_only_today(claude, send):
+    send("UserPromptSubmit")
+    send("Stop")
+    claude.clock.value += 2 * 86400
+    board = build_board(claude.store, False)
+    assert board.counts["done"] == 0 and len(board.rows["done"]) == 1
 
 
 def test_sessions_are_independent(claude, send):
@@ -82,7 +132,7 @@ def test_sessions_are_independent(claude, send):
 def test_subagents_are_listed_without_an_alert(claude, send):
     send("UserPromptSubmit")
     send("SubagentStart", agent_id="1", agent_type="Explore")
-    assert "↳ Explore" in table(claude) and "1 running" in table(claude)
+    assert "↳ Explore" in table(claude) and "Running</b>: 1" in table(claude)
     send("SubagentStop", agent_id="1")
     send("SubagentStop", agent_id="never started")
     claude.check()
@@ -116,7 +166,7 @@ def test_old_alerts_are_dropped_but_stay_in_the_table(claude, send):
     send("Stop")
     claude.clock.value += watcher.STALE_SECONDS + 1
     claude.check()
-    assert claude.messages == [] and "✅ done" in table(claude)
+    assert claude.messages == [] and "#1 app" in table(claude)
 
 
 def test_waiting_for_you(claude, send):
@@ -127,8 +177,16 @@ def test_waiting_for_you(claude, send):
     assert claude.messages == ["✋ Claude is waiting for you in app."]
 
 
-def test_long_table_fits_in_one_message(claude, send):
-    for number in range(30):
+def test_full_table_fits_in_one_message_and_draws(claude, send):
+    from myteamstat.images.task_table import draw_task_table
+    from myteamstat.themes import load_theme
+    for number in range(60):
         send("UserPromptSubmit", session=str(number), prompt="<&>" * 40)
-        send("Stop", session=str(number))
-    assert len(table(claude, titles=True)) < 4096
+        send("TaskCreated", session=str(number), task_id="1", task_subject="<&>" * 40)
+        if number % 3:
+            send("Stop" if number % 3 == 1 else "StopFailure", session=str(number))
+    board = build_board(claude.store, True)
+    assert {name: len(rows) for name, rows in board.rows.items()} == LIMITS
+    # Telegram counts the text that remains after reading the HTML
+    assert len(unescape(format_board(board))) < 4096
+    assert draw_task_table(board, load_theme()).startswith(b"\x89PNG")
