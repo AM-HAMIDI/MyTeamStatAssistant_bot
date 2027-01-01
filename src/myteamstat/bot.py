@@ -52,7 +52,6 @@ def build_app(settings: Settings) -> Application:
 
 
 def main(log_file: bool = False) -> None:
-    settings = load_settings()
     handlers = None
     if log_file:
         handlers = [RotatingFileHandler(LOG_FILE, maxBytes=1_000_000, backupCount=1,
@@ -64,7 +63,11 @@ def main(log_file: bool = False) -> None:
     # The scheduler logs every run of every timer
     logging.getLogger("apscheduler").setLevel(logging.WARNING)
     try:
-        build_app(settings).run_polling()
+        build_app(load_settings()).run_polling()
+    except SystemExit as error:
+        if log_file and error.code:  # a service has no window to show it in
+            log.error(error.code)
+        raise
     except Exception:
         log.exception("The bot stopped")
         raise SystemExit(1) from None

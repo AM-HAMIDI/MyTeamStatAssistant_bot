@@ -123,7 +123,8 @@ class WindowsTask:
         folder = Path(command).parent
         quiet = folder / ("myteamstatw.exe" if FROZEN else "pythonw.exe")
         command = quiet if quiet.exists() else Path(command)
-        arguments = subprocess.list2cmdline([*arguments, "run", "--log-file"])
+        arguments = subprocess.list2cmdline(
+            [*arguments, "--home", str(HOME), "run", "--log-file"])
         return f"""\
 <?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">

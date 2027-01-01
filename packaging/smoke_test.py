@@ -13,7 +13,7 @@ from pathlib import Path
 
 program = Path(sys.argv[1]).resolve() / ("myteamstat.exe" if os.name == "nt" else "myteamstat")
 home = Path(tempfile.mkdtemp())
-environment = {**os.environ, "MYTEAMSTAT_HOME": str(home)}
+environment = {**os.environ, "MYTEAMSTAT_HOME": str(home), "PYTHONUTF8": "1"}
 
 
 def run(*arguments: str, **options) -> str:
@@ -43,6 +43,9 @@ if sys.platform in ("win32", "darwin"):
         end = time.time() + 60
         while time.time() < end and not (log.exists() and "InvalidToken" in log.read_text()):
             time.sleep(1)
+        if os.name == "nt" and not log.exists():
+            print(subprocess.run(["schtasks", "/Query", "/V", "/FO", "LIST", "/TN", "myteamstat"],
+                                 capture_output=True, text=True).stdout)
         assert log.exists(), "the service did not start"
         assert "InvalidToken" in log.read_text(), log.read_text()
         run("service", "restart")

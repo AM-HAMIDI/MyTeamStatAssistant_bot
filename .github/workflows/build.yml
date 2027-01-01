@@ -31,8 +31,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - run: python -m pip install -e ".[dev,build]"
@@ -41,7 +41,7 @@ jobs:
       - run: python packaging/smoke_test.py dist/myteamstat
       - name: Pack
         run: python -c "import shutil; shutil.make_archive('myteamstat-${{ matrix.name }}', '${{ matrix.format }}', 'dist', 'myteamstat')"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: myteamstat-${{ matrix.name }}
           path: myteamstat-${{ matrix.name }}.*
@@ -54,10 +54,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Check that the tag matches the version in the code
         run: grep -qxF "__version__ = \"${GITHUB_REF_NAME#v}\"" src/myteamstat/__init__.py
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: files
           merge-multiple: true
