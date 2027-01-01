@@ -43,6 +43,19 @@ def claude(action: str) -> None:
     setup.update(remove=action == "disconnect")
 
 
+def preview(folder: str) -> None:
+    from pathlib import Path
+
+    from myteamstat.agent.claude.example import example_board
+    from myteamstat.images.task_table import draw_task_table
+    from myteamstat.themes import all_themes
+    target = Path(folder)
+    target.mkdir(parents=True, exist_ok=True)
+    for name, theme in all_themes().items():
+        (target / f"{name}.png").write_bytes(draw_task_table(example_board(), theme))
+        print(target / f"{name}.png")
+
+
 def main(arguments: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="myteamstat", description="Developer assistant for Telegram")
     parser.add_argument("--version", action="version", version=__version__)
@@ -55,6 +68,7 @@ def main(arguments: list[str] | None = None) -> None:
         "action", choices=["install", "uninstall", "restart", "status"])
     commands.add_parser("claude", help="connect Claude Code on this device").add_argument(
         "action", choices=["connect", "disconnect"])
+    commands.add_parser("preview", help="draw every theme into a folder").add_argument("folder")
     commands.add_parser("hook", help="used by Claude Code").add_argument(
         "kind", nargs="?", choices=["status"])
     options = parser.parse_args(arguments)
@@ -67,6 +81,8 @@ def main(arguments: list[str] | None = None) -> None:
         service(options.action)
     elif options.command == "claude":
         claude(options.action)
+    elif options.command == "preview":
+        preview(options.folder)
     elif options.command == "hook":
         from myteamstat.agent.claude.recorder import record
         record(status_line=options.kind == "status")

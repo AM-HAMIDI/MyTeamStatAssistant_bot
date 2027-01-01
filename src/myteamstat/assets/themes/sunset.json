@@ -1,0 +1,44 @@
+{
+  "title": "Sunset",
+  "colors": {
+    "background": "#2a1420",
+    "card": "#40202f",
+    "line": "#643548",
+    "text": "#fff1f2",
+    "muted": "#d6a5b1",
+    "running": "#93c5fd",
+    "remaining": "#fcd34d",
+    "done": "#a7f3d0",
+    "failed": "#ff8a80"
+  },
+  "buttons": {
+    "tasks": {
+      "icon": "🌅",
+      "style": "danger"
+    },
+    "github": {
+      "icon": "🌴"
+    },
+    "claude": {
+      "icon": "🔮"
+    },
+    "summary": {
+      "icon": "🌇"
+    },
+    "theme": {
+      "icon": "🌈"
+    },
+    "help": {
+      "icon": "🐚"
+    }
+  },
+  "icons": {
+    "running": "🌀",
+    "remaining": "🌤",
+    "done": "🌟",
+    "failed": "💥",
+    "warning": "🔥",
+    "reset": "🌙",
+    "waiting": "🖐"
+  }
+}

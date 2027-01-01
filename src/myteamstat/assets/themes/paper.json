@@ -1,0 +1,43 @@
+{
+  "title": "Paper",
+  "colors": {
+    "background": "#faf6ee",
+    "card": "#fffdf8",
+    "line": "#e8dfcd",
+    "text": "#2b2620",
+    "muted": "#6e6455",
+    "running": "#1d5f8a",
+    "remaining": "#946200",
+    "done": "#3f6b2f",
+    "failed": "#a8322a"
+  },
+  "buttons": {
+    "tasks": {
+      "icon": "▤"
+    },
+    "github": {
+      "icon": "◈"
+    },
+    "claude": {
+      "icon": "✦"
+    },
+    "summary": {
+      "icon": "▦"
+    },
+    "theme": {
+      "icon": "◐"
+    },
+    "help": {
+      "icon": "?"
+    }
+  },
+  "icons": {
+    "running": "▶",
+    "remaining": "◷",
+    "done": "✔",
+    "failed": "✘",
+    "warning": "▲",
+    "reset": "↻",
+    "waiting": "◆"
+  }
+}

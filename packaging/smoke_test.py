@@ -34,6 +34,9 @@ database = sqlite3.connect(home / "myteamstat.db")
 assert database.execute("SELECT project FROM claude_tasks").fetchall() == [("demo",)]
 database.close()
 
+run("preview", str(home / "pictures"))
+assert (home / "pictures" / "midnight.png").stat().st_size > 10_000
+
 if sys.platform in ("win32", "darwin"):
     # Telegram rejects this token. That message in the log proves the service ran.
     (home / ".env").write_text("HTTP_API=123:INVALID\nOWNER_ID=1\n")

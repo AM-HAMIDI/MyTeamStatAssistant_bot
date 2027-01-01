@@ -1,0 +1,44 @@
+{
+  "title": "Forest",
+  "colors": {
+    "background": "#0c1a14",
+    "card": "#15291f",
+    "line": "#284536",
+    "text": "#ecfdf5",
+    "muted": "#93b5a4",
+    "running": "#5eead4",
+    "remaining": "#fde047",
+    "done": "#86efac",
+    "failed": "#fca5a5"
+  },
+  "buttons": {
+    "tasks": {
+      "icon": "🌿",
+      "style": "success"
+    },
+    "github": {
+      "icon": "🌲"
+    },
+    "claude": {
+      "icon": "🦉"
+    },
+    "summary": {
+      "icon": "🌾"
+    },
+    "theme": {
+      "icon": "🍃"
+    },
+    "help": {
+      "icon": "🧭"
+    }
+  },
+  "icons": {
+    "running": "🌱",
+    "remaining": "🌰",
+    "done": "🌳",
+    "failed": "🍂",
+    "warning": "🔥",
+    "reset": "🌦",
+    "waiting": "🦔"
+  }
+}
