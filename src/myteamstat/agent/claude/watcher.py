@@ -5,6 +5,7 @@ from telegram.ext import Application, ContextTypes
 
 from myteamstat.agent.claude.messages import reset_text, task_text
 from myteamstat.agent.claude.process import is_alive
+from myteamstat.themes import current_theme
 
 CHECK_SECONDS = 10
 # Alerts older than this are dropped, for example after the bot was off
@@ -20,13 +21,14 @@ def fail_dead_tasks(store) -> None:
 
 async def check_claude(context: ContextTypes.DEFAULT_TYPE) -> None:
     settings, store = context.bot_data["settings"], context.bot_data["claude_store"]
+    icons = current_theme(context.bot_data).icons
 
     async def send(text: str) -> None:
         await context.bot.send_message(settings.owner_id, text)
 
     # Everything is marked only after sending, so a failed message is retried next time
     for row in store.due_resets():
-        await send(reset_text(row["window"]))
+        await send(reset_text(row["window"], icons))
         store.mark_reset_sent(row)
 
     fail_dead_tasks(store)
@@ -34,14 +36,14 @@ async def check_claude(context: ContextTypes.DEFAULT_TYPE) -> None:
         fresh = time.time() - task["finished_at"] <= STALE_SECONDS
         long_enough = task["finished_at"] - task["started_at"] >= settings.claude_min_seconds
         if fresh and long_enough:
-            await send(task_text(task, settings.claude_show_titles))
+            await send(task_text(task, settings.claude_show_titles, icons))
         store.mark_announced(task["id"])
 
     for event in store.events():
         if event["kind"] == "reset":
-            await send(reset_text(event["detail"]))
+            await send(reset_text(event["detail"], icons))
         elif event["kind"] == "waiting" and time.time() - event["created_at"] <= STALE_SECONDS:
-            await send(f"✋ Claude is waiting for you in {event['project']}.")
+            await send(f"{icons['waiting']} Claude is waiting for you in {event['project']}.")
         store.delete_event(event["id"])
 
 

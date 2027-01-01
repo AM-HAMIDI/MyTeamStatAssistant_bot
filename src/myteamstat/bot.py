@@ -14,7 +14,8 @@ from myteamstat.config import Settings, load_settings
 from myteamstat.database.claude import ClaudeStore
 from myteamstat.database.github import NotificationStore
 from myteamstat.github import watcher as github_watcher
-from myteamstat.handlers import basic, claude, github
+from myteamstat.database.settings import SettingsStore
+from myteamstat.handlers import basic, claude, github, theme
 from myteamstat.paths import FROZEN, LOG_FILE
 
 log = logging.getLogger(__name__)
@@ -40,11 +41,13 @@ def build_app(settings: Settings) -> Application:
         app = builder.build()
     app.bot_data["settings"] = settings
     app.bot_data["store"] = NotificationStore(settings.db_path)
+    app.bot_data["settings_store"] = SettingsStore(settings.db_path)
     app.bot_data["claude_store"] = ClaudeStore(settings.db_path)
     authorization.register(app, settings.owner_id)
     # Register new feature modules before basic, which holds the catch-all echo
     github.register(app)
     claude.register(app)
+    theme.register(app)
     basic.register(app)
     github_watcher.register(app)
     claude_watcher.register(app)

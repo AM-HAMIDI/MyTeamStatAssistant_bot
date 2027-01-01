@@ -28,3 +28,6 @@ jobs:
       - name: Task table
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: python -m pytest tests/test_tasks.py
+      - name: Themes
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python -m pytest tests/test_themes.py

@@ -1,0 +1,44 @@
+{
+  "title": "Ocean",
+  "colors": {
+    "background": "#05222e",
+    "card": "#0b3442",
+    "line": "#1b5163",
+    "text": "#ecfeff",
+    "muted": "#8fb9c6",
+    "running": "#67e8f9",
+    "remaining": "#fdba74",
+    "done": "#6ee7b7",
+    "failed": "#fda4af"
+  },
+  "buttons": {
+    "tasks": {
+      "icon": "🌊",
+      "style": "primary"
+    },
+    "github": {
+      "icon": "🐙"
+    },
+    "claude": {
+      "icon": "🐬"
+    },
+    "summary": {
+      "icon": "🧭"
+    },
+    "theme": {
+      "icon": "🐠"
+    },
+    "help": {
+      "icon": "🛟"
+    }
+  },
+  "icons": {
+    "running": "🚤",
+    "remaining": "⚓",
+    "done": "🏝",
+    "failed": "🦈",
+    "warning": "🌩",
+    "reset": "🌊",
+    "waiting": "🐳"
+  }
+}
