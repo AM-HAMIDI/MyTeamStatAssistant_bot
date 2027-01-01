@@ -7,6 +7,7 @@ on:
     branches: ["**"]
     paths:
       - packaging/**
+      - pyproject.toml
       - src/myteamstat/service/**
       - .github/workflows/build.yml
   workflow_dispatch:
@@ -47,9 +48,38 @@ jobs:
           path: myteamstat-${{ matrix.name }}.*
           if-no-files-found: error
 
+  package:
+    # Plain Python, for Android and for systems without an executable
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m pip wheel --no-deps --wheel-dir wheel .
+      - name: Check the package without the source code
+        run: |
+          python -m venv "$RUNNER_TEMP/clean"
+          "$RUNNER_TEMP/clean/bin/pip" install wheel/*.whl
+          cp packaging/smoke_test.py "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP" && python smoke_test.py clean/bin/myteamstat
+      - name: Pack
+        run: |
+          mkdir myteamstat
+          cp wheel/*.whl packaging/android/install.sh myteamstat/
+          tar -czf myteamstat-android.tar.gz myteamstat
+      - uses: actions/upload-artifact@v7
+        with:
+          name: myteamstat-android
+          path: |
+            myteamstat-android.tar.gz
+            wheel/*.whl
+          if-no-files-found: error
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, package]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -61,6 +91,11 @@ jobs:
         with:
           path: files
           merge-multiple: true
-      - run: gh release create "$GITHUB_REF_NAME" files/* --generate-notes
+      - name: Publish
+        run: |
+          cd files
+          find . -mindepth 2 -type f -exec mv {} . \; && find . -mindepth 1 -type d -empty -delete
+          sha256sum * > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" * --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

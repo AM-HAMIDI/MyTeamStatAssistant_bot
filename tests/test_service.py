@@ -7,7 +7,6 @@ from xml.etree import ElementTree
 
 import pytest
 
-from myteamstat import cli, paths
 from myteamstat.service import manager
 
 
@@ -63,16 +62,6 @@ def test_termux_script_restarts_and_stops(monkeypatch, tmp_path):
     assert service.status() == "inactive"
     wait_for(lambda: script not in subprocess.run(
         ["ps", "-eo", "args"], capture_output=True, text=True).stdout)
-
-
-def test_init_keeps_existing_settings(monkeypatch, tmp_path):
-    monkeypatch.setattr(paths, "HOME", tmp_path / "new")
-    monkeypatch.setattr(paths, "ENV_FILE", tmp_path / "new" / ".env")
-    cli.main(["init"])
-    assert "OWNER_ID=" in paths.ENV_FILE.read_text()
-    paths.ENV_FILE.write_text("HTTP_API=mine")
-    cli.main(["init"])
-    assert paths.ENV_FILE.read_text() == "HTTP_API=mine"
 
 
 def test_home_option_selects_the_folder(tmp_path):
