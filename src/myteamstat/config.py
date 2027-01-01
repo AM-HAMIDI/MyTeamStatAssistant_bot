@@ -17,7 +17,17 @@ class Settings:
     poll_minutes: int = 5
     claude_min_seconds: int = 0
     claude_show_titles: bool = False
+    claude_warn_percent: tuple[int, ...] = (80, 95)
     db_path: Path = DB_FILE
+
+
+def read_levels(text: str) -> tuple[int, ...]:
+    """Turn "80, 95" into numbers. Empty or 0 means no warnings."""
+    try:
+        levels = tuple(int(part) for part in text.split(",") if part.strip())
+    except ValueError:
+        raise SystemExit(f"CLAUDE_WARN_PERCENT must look like 80,95 and not {text!r}") from None
+    return tuple(level for level in levels if level > 0)
 
 
 def load_settings() -> Settings:
@@ -34,4 +44,5 @@ def load_settings() -> Settings:
         poll_minutes=max(1, int(os.getenv("POLL_MINUTES") or 5)),
         claude_min_seconds=int(os.getenv("CLAUDE_MIN_SECONDS") or 0),
         claude_show_titles=os.getenv("CLAUDE_SHOW_TITLES") == "1",
+        claude_warn_percent=read_levels(os.getenv("CLAUDE_WARN_PERCENT", "80,95")),
     )

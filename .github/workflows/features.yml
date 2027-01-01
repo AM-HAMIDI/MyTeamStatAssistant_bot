@@ -31,3 +31,6 @@ jobs:
       - name: Themes
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: python -m pytest tests/test_themes.py
+      - name: Usage warnings
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python -m pytest tests/test_usage_warnings.py

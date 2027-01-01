@@ -30,7 +30,7 @@ class ClaudeStore(Store):
                 # A new window began before the bot announced the end of the old one
                 self._add_event("reset", "", window)
             self.connection.execute(
-                "INSERT OR REPLACE INTO claude_usage VALUES (?, ?, ?, 0)",
+                "INSERT OR REPLACE INTO claude_usage (window, used, resets_at) VALUES (?, ?, ?)",
                 (window, used, resets_at))
 
     def usage(self) -> list[sqlite3.Row]:
@@ -45,6 +45,21 @@ class ClaudeStore(Store):
             self.connection.execute(
                 "UPDATE claude_usage SET notified = 1 WHERE window = ? AND resets_at = ?",
                 (row["window"], row["resets_at"]))
+
+    def due_warnings(self, levels: tuple[int, ...]) -> list[tuple[sqlite3.Row, int]]:
+        """Windows that passed a new level, each with the highest level it passed."""
+        due = []
+        for row in self.usage():
+            level = max((level for level in levels if row["used"] >= level), default=0)
+            if level > row["warned"] and row["resets_at"] > time.time():
+                due.append((row, level))
+        return due
+
+    def mark_warned(self, row: sqlite3.Row, level: int) -> None:
+        with self.connection:
+            self.connection.execute(
+                "UPDATE claude_usage SET warned = ? WHERE window = ? AND resets_at = ?",
+                (level, row["window"], row["resets_at"]))
 
     # Tasks
 
