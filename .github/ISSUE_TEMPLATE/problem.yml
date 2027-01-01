@@ -12,7 +12,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: "Output of: myteamstat --version"
+      description: "Send /help to the bot, or run: myteamstat --version"
     validations:
       required: true
   - type: dropdown
