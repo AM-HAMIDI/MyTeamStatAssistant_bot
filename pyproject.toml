@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "myteamstat-assistant"
-version = "0.1.0"
+version = "0.7.0"
 description = "Personal developer assistant bot for Telegram"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -19,6 +19,7 @@ dev = ["pytest>=8"]
 
 [project.scripts]
 myteamstat = "myteamstat.bot:main"
+myteamstat-claude-setup = "myteamstat.agent.claude.setup:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

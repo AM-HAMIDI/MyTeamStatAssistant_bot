@@ -5,6 +5,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from myteamstat.database.database import DEFAULT_PATH
+
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 
@@ -15,7 +17,9 @@ class Settings:
     owner_id: int | None = None
     github_token: str | None = None
     poll_minutes: int = 5
-    db_path: Path = ENV_FILE.parent / "myteamstat.db"
+    claude_min_seconds: int = 0
+    claude_show_titles: bool = False
+    db_path: Path = DEFAULT_PATH
 
 
 def load_settings() -> Settings:
@@ -30,4 +34,6 @@ def load_settings() -> Settings:
         owner_id=int(owner) if owner else None,
         github_token=os.getenv("GITHUB_PAT") or None,
         poll_minutes=max(1, int(os.getenv("POLL_MINUTES") or 5)),
+        claude_min_seconds=int(os.getenv("CLAUDE_MIN_SECONDS") or 0),
+        claude_show_titles=os.getenv("CLAUDE_SHOW_TITLES") == "1",
     )
