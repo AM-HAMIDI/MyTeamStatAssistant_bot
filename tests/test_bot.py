@@ -1,4 +1,5 @@
 import asyncio
+import sys
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
@@ -42,7 +43,7 @@ def bot(tmp_path, monkeypatch):
         calls.clear()
         asyncio.run(app.process_update(Update(1, **update)))
         return [(name, data) for name, data in calls
-                if name in ("sendMessage", "editMessageText")]
+                if name in ("sendMessage", "editMessageText", "sendPhoto", "editMessageMedia")]
 
     def message(text, user=OWNER):
         entities = [MessageEntity("bot_command", 0, len(text.split()[0]))] if text[0] == "/" else []
@@ -64,7 +65,6 @@ def bot(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("text, expected", [
-    ("📋 Tasks", "No Claude tasks yet"), ("/tasks", "No Claude tasks yet"),
     ("🐙 GitHub", "No open pull requests"), ("🐙 GitHub", "needs the repo:invite scope"),
     ("/github", "No unread GitHub notifications"), ("/prs", "No open pull requests"),
     ("/notifications", "No unread GitHub notifications"),
@@ -83,7 +83,19 @@ def test_start_shows_the_main_buttons(bot):
 
 @pytest.mark.parametrize("name", ["tasks", "github", "claude", "prs", "notifications"])
 def test_refresh_updates_the_same_message(bot, name):
-    assert [call[0] for call in bot.press(f"refresh:{name}")] == ["editMessageText"]
+    expected = "editMessageMedia" if name == "tasks" else "editMessageText"
+    assert [call[0] for call in bot.press(f"refresh:{name}")] == [expected]
+
+
+@pytest.mark.parametrize("text", ["📋 Tasks", "/tasks"])
+def test_tasks_are_a_picture(bot, text):
+    assert [call[0] for call in bot.send(text)] == ["sendPhoto"]
+
+
+def test_tasks_are_text_without_pillow(bot, monkeypatch):
+    monkeypatch.setitem(sys.modules, "myteamstat.images.task_table", None)
+    answers = bot.send("/tasks")
+    assert answers[0][0] == "sendMessage" and "Claude tasks" in answers[0][1]["text"]
 
 
 def test_strangers_get_no_answer(bot):

@@ -2,19 +2,10 @@
 import time
 from html import escape
 
+from myteamstat.agent.claude.board import SECTIONS, Board, duration
+
 WINDOW_NAMES = {"five_hour": "5-hour", "seven_day": "weekly"}
-ICONS = {"running": "🔄", "done": "✅", "failed": "❌"}
-NAME_WIDTH = 16
-MAX_ROWS = 30  # Telegram limits the length of a message
-
-
-def duration(seconds: float) -> str:
-    if seconds < 60:
-        return f"{max(0, int(seconds))}s"
-    minutes = int(seconds // 60)
-    days, hours, minutes = minutes // 1440, minutes // 60 % 24, minutes % 60
-    parts = [(days, "d"), (hours, "h"), (minutes, "m")]
-    return " ".join(f"{value}{unit}" for value, unit in parts if value)
+ICONS = {"running": "🔄", "remaining": "⏳", "done": "✅", "failed": "❌"}
 
 
 def reset_text(window: str) -> str:
@@ -30,25 +21,20 @@ def task_text(task, show_title: bool) -> str:
     return f"❌ Task #{task['id']} failed in {task['project']} after {took}: {reason}.{title}"
 
 
-def format_tasks(running, recent, show_titles: bool) -> str:
-    """An HTML message with one row per task, running tasks first."""
-    if not running and not recent:
-        return ("No Claude tasks yet. Run `myteamstat claude connect`, "
-                "then use Claude Code on this device.")
-    lines = [f"   {'STATUS':<8}{'TASK':<{NAME_WIDTH}} TIME"]
-    for task in [*running, *recent][:MAX_ROWS]:
-        name = f"↳ {task['title']}" if task["kind"] == "agent" else f"#{task['id']} {task['project']}"
-        if len(name) > NAME_WIDTH:
-            name = name[:NAME_WIDTH - 1] + "…"
-        took = duration((task["finished_at"] or time.time()) - task["started_at"])
-        lines.append(f"{ICONS[task['status']]} {task['status']:<8}{name:<{NAME_WIDTH}} {took}")
-        if task["detail"]:
-            lines.append(f"   {task['detail'].replace('_', ' ')[:40]}")
-        if show_titles and task["kind"] == "task" and task["title"]:
-            lines.append(f"   {task['title'][:40]}")
-    main = sum(task["kind"] == "task" for task in running)
-    return (f"<b>Claude tasks</b>: {main} running\n<pre>{escape(chr(10).join(lines))}</pre>\n"
-            f"Updated {time.strftime('%H:%M:%S')}")
+def format_board(board: Board) -> str:
+    """The task table as HTML text, for devices that cannot draw the image."""
+    parts = [f"<b>Claude tasks</b>, updated {board.updated}"]
+    for section in SECTIONS:
+        parts.append(f"{ICONS[section]} <b>{section.capitalize()}</b>: {board.counts[section]}")
+        lines = []
+        for row in board.rows[section]:
+            steps = f" {row.steps[0]}/{row.steps[1]}" if row.steps else ""
+            lines.append(f"{row.name[:22]:<22} {row.time}{steps}".rstrip())
+            if row.note:
+                lines.append(f"  {row.note[:40]}")
+        if lines:
+            parts.append(f"<pre>{escape(chr(10).join(lines))}</pre>")
+    return "\n".join(parts)
 
 
 def format_usage(rows) -> str:

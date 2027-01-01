@@ -6,7 +6,8 @@ from myteamstat.database.database import Store
 
 # Reset times of one usage window may differ slightly between reports
 SAME_WINDOW_SECONDS = 600
-KEEP_TASKS = 200
+KEEP_TASKS = 500
+STEP_SECONDS = 3 * 86400
 
 
 class ClaudeStore(Store):
@@ -50,10 +51,16 @@ class ClaudeStore(Store):
     def start_task(self, session_id: str, project: str, title: str = "",
                    process: str | None = None) -> None:
         with self.connection:
-            # Claude Code reports nothing when you press Esc, or when it moves on to a
-            # prompt you queued. The next prompt reveals both.
-            self._finish("session_id = ? AND kind = 'task'", (session_id,),
-                         "failed", "replaced by next prompt", announced=1)
+            # Claude Code reports an interruption, so a task still running here means you
+            # queued this prompt. Both end together, and only the newer one sends an alert.
+            self.connection.execute(
+                "UPDATE claude_tasks SET announced = 1 WHERE session_id = ? "
+                "AND kind = 'task' AND status = 'running'", (session_id,))
+            # A finished plan belongs to earlier work
+            self.connection.execute(
+                "DELETE FROM claude_steps WHERE session_id = ? AND NOT EXISTS "
+                "(SELECT 1 FROM claude_steps WHERE session_id = ? AND NOT done)",
+                (session_id, session_id))
             self._add_task("task", session_id, None, project, title, process)
             self.connection.execute(
                 "DELETE FROM claude_tasks WHERE status != 'running' AND id <= "
@@ -68,6 +75,14 @@ class ClaudeStore(Store):
         with self.connection:
             self._finish("session_id = ? AND kind = 'task'", (session_id,), status, detail)
 
+    def interrupt(self, session_id: str) -> None:
+        """You stopped Claude yourself, so there is no need for an alert."""
+        with self.connection:
+            self.connection.execute(
+                "UPDATE claude_tasks SET announced = 1 WHERE session_id = ? "
+                "AND status = 'running'", (session_id,))
+            self._finish("session_id = ? AND kind = 'task'", (session_id,), "failed", "interrupted")
+
     def finish_agent(self, session_id: str, agent_id: str) -> None:
         with self.connection:
             self._finish("session_id = ? AND agent_id = ?", (session_id, agent_id), "done", "")
@@ -76,20 +91,27 @@ class ClaudeStore(Store):
         """Whatever still runs when its session closes did not finish."""
         with self.connection:
             self._finish("session_id = ?", (session_id,), "failed", "session closed")
+            self._drop_steps(session_id)
 
-    def fail_task(self, task_id: int, detail: str) -> None:
+    def fail_session(self, session_id: str, detail: str) -> None:
         with self.connection:
-            self._finish("id = ?", (task_id,), "failed", detail)
+            self._finish("session_id = ?", (session_id,), "failed", detail)
+            self._drop_steps(session_id)
 
     def running(self) -> list[sqlite3.Row]:
         return self.connection.execute(
             "SELECT * FROM claude_tasks WHERE status = 'running' ORDER BY id").fetchall()
 
-    def recent(self, limit: int = 10) -> list[sqlite3.Row]:
-        """Finished tasks, newest first."""
+    def recent(self, status: str, limit: int) -> list[sqlite3.Row]:
+        """Newest first. Subagents are only worth a row while they run or when they fail."""
         return self.connection.execute(
-            "SELECT * FROM claude_tasks WHERE status != 'running' "
-            "ORDER BY finished_at DESC, id DESC LIMIT ?", (limit,)).fetchall()
+            "SELECT * FROM claude_tasks WHERE status = ? AND (kind = 'task' OR status = 'failed') "
+            "ORDER BY finished_at DESC, id DESC LIMIT ?", (status, limit)).fetchall()
+
+    def count_since(self, status: str, since: int) -> int:
+        return self.connection.execute(
+            "SELECT COUNT(*) FROM claude_tasks WHERE status = ? AND finished_at >= ? "
+            "AND kind = 'task'", (status, since)).fetchone()[0]
 
     def unannounced(self) -> list[sqlite3.Row]:
         """Finished tasks without an alert. Subagents are only shown in the table."""
@@ -108,12 +130,41 @@ class ClaudeStore(Store):
             "started_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (kind, session_id, agent_id, project, title, process, int(time.time())))
 
-    def _finish(self, where: str, values: tuple, status: str, detail: str,
-                announced: int = 0) -> None:
+    def _finish(self, where: str, values: tuple, status: str, detail: str) -> None:
         self.connection.execute(
-            "UPDATE claude_tasks SET status = ?, detail = ?, finished_at = ?, announced = ? "
+            "UPDATE claude_tasks SET status = ?, detail = ?, finished_at = ? "
             f"WHERE status = 'running' AND {where}",
-            (status, detail, int(time.time()), announced, *values))
+            (status, detail, int(time.time()), *values))
+
+    # Planned steps
+
+    def plan_step(self, session_id: str, step_id: str, project: str, title: str) -> None:
+        with self.connection:
+            self.connection.execute(
+                "INSERT OR REPLACE INTO claude_steps (session_id, step_id, project, title, "
+                "created_at) VALUES (?, ?, ?, ?, ?)",
+                (session_id, step_id, project, title, int(time.time())))
+
+    def finish_step(self, session_id: str, step_id: str) -> None:
+        with self.connection:
+            self.connection.execute(
+                "UPDATE claude_steps SET done = 1 WHERE session_id = ? AND step_id = ?",
+                (session_id, step_id))
+
+    def remaining_steps(self) -> list[sqlite3.Row]:
+        """Oldest first, without plans nobody touched for a while."""
+        return self.connection.execute(
+            "SELECT * FROM claude_steps WHERE NOT done AND created_at > ? "
+            "ORDER BY created_at, rowid", (int(time.time()) - STEP_SECONDS,)).fetchall()
+
+    def progress(self) -> dict[str, tuple[int, int]]:
+        """Done and planned steps of each session."""
+        rows = self.connection.execute(
+            "SELECT session_id, SUM(done), COUNT(*) FROM claude_steps GROUP BY session_id")
+        return {session: (done, planned) for session, done, planned in rows}
+
+    def _drop_steps(self, session_id: str) -> None:
+        self.connection.execute("DELETE FROM claude_steps WHERE session_id = ?", (session_id,))
 
     # Other alerts waiting to be sent
 

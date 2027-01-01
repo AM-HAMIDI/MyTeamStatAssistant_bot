@@ -14,6 +14,7 @@ from myteamstat.paths import DB_FILE
 WINDOWS = {"five_hour": "5h", "seven_day": "7d"}
 NEEDS_YOU = ("permission_prompt", "elicitation_dialog")
 TITLE_LENGTH = 60
+WAKES_CLAUDE = ("subagent", "workflow", "teammate")
 
 
 def record_status(data: dict, store: ClaudeStore) -> str:
@@ -38,7 +39,16 @@ def record_hook(data: dict, store: ClaudeStore) -> None:
         title = " ".join(str(data.get("prompt") or "").split())[:TITLE_LENGTH]
         store.start_task(session, project, title, find_claude())
     elif event == "Stop":
-        store.finish_task(session)
+        # With subagents still at work, Claude continues by itself when they finish
+        if not any(task.get("type") in WAKES_CLAUDE for task in data.get("background_tasks") or []):
+            store.finish_task(session)
+    elif event == "Interrupt":
+        store.interrupt(session)
+    elif event == "TaskCreated":
+        store.plan_step(session, str(data.get("task_id")), project,
+                        str(data.get("task_subject") or "")[:TITLE_LENGTH])
+    elif event == "TaskCompleted":
+        store.finish_step(session, str(data.get("task_id")))
     elif event == "StopFailure":
         store.finish_task(session, "failed", str(data.get("error") or "unknown error"))
     elif event == "SubagentStart":

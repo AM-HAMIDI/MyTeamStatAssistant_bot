@@ -18,7 +18,7 @@ COMMAND = shlex.join([program()[0].replace("\\", "/"), *program()[1:], "hook"])
 # Also matches the command used before version 0.8
 OURS = re.compile(r"myteamstat(\.exe)?'? hook|myteamstat\.agent\.claude\.recorder")
 EVENTS = ("UserPromptSubmit", "Stop", "StopFailure", "SubagentStart", "SubagentStop",
-          "SessionEnd", "Notification")
+          "SessionEnd", "Notification", "Interrupt", "TaskCreated", "TaskCompleted")
 
 
 def disconnect(settings: dict) -> dict:
