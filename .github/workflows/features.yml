@@ -37,3 +37,6 @@ jobs:
       - name: Pull requests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: python -m pytest tests/test_pr.py tests/test_pull_requests.py tests/test_watcher.py
+      - name: Daily summary
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python -m pytest tests/test_summary.py

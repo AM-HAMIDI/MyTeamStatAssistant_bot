@@ -20,9 +20,9 @@ def test_start_shows_the_main_buttons(bot):
     assert [key.text for key in rows[0]] == ["📋 Tasks", "🐙 GitHub", "🤖 Claude"]
 
 
-@pytest.mark.parametrize("name", ["tasks", "github", "claude", "prs", "notifications"])
+@pytest.mark.parametrize("name", ["tasks", "summary", "github", "claude", "prs", "notifications"])
 def test_refresh_updates_the_same_message(bot, name):
-    expected = "editMessageMedia" if name == "tasks" else "editMessageText"
+    expected = "editMessageMedia" if name in ("tasks", "summary") else "editMessageText"
     assert [call[0] for call in bot.press(f"refresh:{name}")] == [expected]
 
 

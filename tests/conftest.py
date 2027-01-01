@@ -12,6 +12,7 @@ from myteamstat.bot import build_app
 from myteamstat.config import Settings
 from myteamstat.database.claude import ClaudeStore
 from myteamstat.database.settings import SettingsStore
+from myteamstat import summary
 from myteamstat.handlers import github
 
 
@@ -65,8 +66,13 @@ def bot(tmp_path, monkeypatch):
         raise httpx.HTTPStatusError("", request=None, response=httpx.Response(404))
 
     monkeypatch.setattr(Bot, "_post", fake_post)
-    monkeypatch.setattr(github, "fetch_incoming", fetch)
-    monkeypatch.setattr(github, "fetch_unread", fetch)
+    async def nothing_refused(*args):
+        return [], []
+
+    for module in (github, summary):
+        for name in ("fetch_incoming", "fetch_mine", "fetch_unread"):
+            monkeypatch.setattr(module, name, fetch)
+    monkeypatch.setattr(summary, "fetch_refused", nothing_refused)
     monkeypatch.setattr(github, "fetch_invitations", no_scope)
     app = build_app(Settings(token="123:TEST", owner_id=1, github_token="abc",
                              db_path=tmp_path / "test.db"))
