@@ -15,7 +15,7 @@ from myteamstat.database.claude import ClaudeStore
 from myteamstat.database.github import NotificationStore
 from myteamstat.github import watcher as github_watcher
 from myteamstat.database.settings import SettingsStore
-from myteamstat.handlers import basic, claude, github, theme
+from myteamstat.handlers import basic, claude, github, pull_request, theme
 from myteamstat.paths import FROZEN, LOG_FILE
 
 log = logging.getLogger(__name__)
@@ -45,6 +45,7 @@ def build_app(settings: Settings) -> Application:
     app.bot_data["claude_store"] = ClaudeStore(settings.db_path)
     authorization.register(app, settings.owner_id)
     # Register new feature modules before basic, which holds the catch-all echo
+    pull_request.register(app)  # first, because a comment may say anything
     github.register(app)
     claude.register(app)
     theme.register(app)

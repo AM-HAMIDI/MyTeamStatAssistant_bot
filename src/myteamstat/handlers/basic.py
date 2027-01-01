@@ -8,7 +8,7 @@ COMMANDS = [
     ("tasks", "Table of Claude tasks"),
     ("github", "Pull requests, notifications and invitations"),
     ("claude", "Claude usage and reset times"),
-    ("prs", "Open pull requests to your repositories"),
+    ("prs", "Pull requests: comment, approve, merge"),
     ("notifications", "Unread GitHub notifications"),
     ("theme", "Change colors, icons and buttons"),
     ("add", "Add numbers, for example /add 2 3"),
