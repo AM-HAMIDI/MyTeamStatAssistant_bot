@@ -1,25 +1,25 @@
 """The myteamstat command.
 
 Imports stay inside the functions: Claude Code runs `hook` on every event,
-so it must not load the Telegram library.
+so it must not load the Telegram library. --home must be known before paths.py loads.
 """
 import argparse
 import os
 import shutil
 
 from myteamstat import __version__
-from myteamstat.paths import ENV_FILE, HOME, PACKAGE
 
 
 def init() -> None:
     """Create the settings file if it does not exist."""
-    if ENV_FILE.exists():
-        print(f"Settings: {ENV_FILE}")
+    from myteamstat import paths
+    if paths.ENV_FILE.exists():
+        print(f"Settings: {paths.ENV_FILE}")
         return
-    HOME.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(PACKAGE / "env.example", ENV_FILE)
-    os.chmod(ENV_FILE, 0o600)  # it will hold your tokens
-    print(f"Created {ENV_FILE}\nFill it in, then run: myteamstat service install")
+    paths.HOME.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(paths.PACKAGE / "env.example", paths.ENV_FILE)
+    os.chmod(paths.ENV_FILE, 0o600)  # it will hold your tokens
+    print(f"Created {paths.ENV_FILE}\nFill it in, then run: myteamstat service install")
 
 
 def run(log_file: bool) -> None:
@@ -32,7 +32,9 @@ def service(action: str) -> None:
     if action == "install":
         from myteamstat.config import load_settings
         load_settings()  # stops here with a clear message when settings are missing
-        os.chmod(ENV_FILE, 0o600)
+        from myteamstat.paths import ENV_FILE
+        if ENV_FILE.exists():
+            os.chmod(ENV_FILE, 0o600)
     print(getattr(manager.current(), action)())
 
 
@@ -44,6 +46,7 @@ def claude(action: str) -> None:
 def main(arguments: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="myteamstat", description="Developer assistant for Telegram")
     parser.add_argument("--version", action="version", version=__version__)
+    parser.add_argument("--home", help="folder with .env and the database")
     commands = parser.add_subparsers(dest="command")
     runner = commands.add_parser("run", help="run the bot in this window (default)")
     runner.add_argument("--log-file", action="store_true", help="write logs to a file")
@@ -55,6 +58,8 @@ def main(arguments: list[str] | None = None) -> None:
     commands.add_parser("hook", help="used by Claude Code").add_argument(
         "kind", nargs="?", choices=["status"])
     options = parser.parse_args(arguments)
+    if options.home:
+        os.environ["MYTEAMSTAT_HOME"] = options.home
 
     if options.command == "init":
         init()

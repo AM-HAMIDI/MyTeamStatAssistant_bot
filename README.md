@@ -25,19 +25,72 @@ It also keeps a table of your Claude Code tasks: running, done and failed.
 | Claude Code task alerts | Done |
 | Claude Code task table (`/tasks`) | Done |
 | Claude usage reset alerts and countdown | Done |
-| Service that starts with the computer | Done |
+| Service that starts with the device (Linux, macOS, Windows, Android) | Done |
+| Main buttons: Tasks, GitHub, Claude | Done |
+| Database migrations | Done |
+| Tests and executables built by GitHub Actions | Done |
+
+## Where it runs
+
+| Device | How | Starts |
+|---|---|---|
+| Linux | executable or Python | with the computer, before login |
+| macOS (Apple silicon) | executable or Python | when you log in |
+| Windows | executable or Python | when you log in |
+| Android | Python in Termux | with the phone, using Termux:Boot |
+| iPhone, iPad | cannot run the bot, but the Telegram app controls it | - |
+
+iOS does not let an app keep a server running. Run the bot on another device and
+use it from Telegram on the iPhone.
+
+**Run only one copy at a time.** Two copies with the same token disturb each other.
+
+**Claude Code alerts come only from the device that runs the bot.** If the bot is on
+a server and Claude Code on your laptop, GitHub alerts work but Claude alerts do not.
 
 ## Setup
 
-Requires Python 3.10 or newer.
+### With an executable (Linux, macOS, Windows)
+
+No Python needed. Download the file for your system from the repository's Releases
+page, or from the newest **Build executables** run on the Actions page, and unpack it
+to a folder where it can stay. Then, in a terminal in that folder:
+
+```bash
+./myteamstat init              # creates ~/.myteamstat/.env, fill it in
+./myteamstat run               # try it, stop with Ctrl+C
+./myteamstat service install   # keep it running
+```
+
+On Windows, write `.\myteamstat.exe` instead of `./myteamstat`. The files are not
+signed, so Windows and macOS warn about them. On macOS, run
+`xattr -dr com.apple.quarantine .` in the folder first.
+
+### With Python (3.10 or newer)
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-cp -n .env.example .env   # then put your token in .env
-myteamstat                # or: python -m myteamstat
+myteamstat init                # creates .env in this folder, fill it in
+myteamstat run
 ```
+
+### Android
+
+Install **Termux** and **Termux:Boot** from F-Droid, and open Termux:Boot once. Get the
+project into Termux, then in its folder:
+
+```bash
+pkg install python
+pip install -e .
+myteamstat init                # then: nano .env
+myteamstat service install
+```
+
+Also turn off battery optimization for Termux, or Android will stop the bot.
+
+### Settings
 
 Get a token from [@BotFather](https://t.me/BotFather). Never commit `.env`.
 
@@ -62,29 +115,30 @@ GitHub token scopes:
 ## Run as a service
 
 ```bash
-./deploy/install.sh
+myteamstat service install     # start now and with the device
+myteamstat service status      # active or inactive
+myteamstat service restart     # after changing .env or the code
+myteamstat service uninstall
 ```
 
-This installs a systemd user service that starts when the computer starts, even
-before you log in, and restarts after a crash. If the network or proxy is not
-ready yet, it tries again every 15 seconds. Run the script again after moving
-the project.
+After a crash the bot starts again within about 15 seconds (Windows: one minute). Run `install` again
+after moving the program.
 
-```bash
-systemctl --user status myteamstat      # is it running?
-systemctl --user restart myteamstat     # after changing .env or the code
-journalctl --user -u myteamstat -f      # logs
-systemctl --user disable --now myteamstat   # stop and do not start again
-```
+| System | What it uses | Logs |
+|---|---|---|
+| Linux | systemd user service | `journalctl --user -u myteamstat -f` |
+| macOS | launchd agent | `myteamstat.log` next to `.env` |
+| Windows | scheduled task | `myteamstat.log` next to `.env` |
+| Android | Termux:Boot script | `myteamstat.log` next to `.env` |
 
-No alerts are sent while the computer is off or asleep. GitHub alerts and usage
+No alerts are sent while the device is off or asleep. GitHub alerts and usage
 resets arrive when it is back; Claude task alerts older than an hour are dropped.
 
 ## Connect Claude Code
 
 ```bash
-.venv/bin/myteamstat-claude-setup            # connect
-.venv/bin/myteamstat-claude-setup --remove   # undo
+myteamstat claude connect
+myteamstat claude disconnect   # undo
 ```
 
 This adds hooks and a status line to `~/.claude/settings.json`, after saving a
@@ -120,30 +174,41 @@ subagent; these are listed but send no alert. The table shows running tasks and 
 | failed | An error, a closed session, a crash, or an interruption |
 
 Claude Code does not report a press of Esc, so that task stays `running` until your
-next prompt or the end of the session. It sends no alert.
+next prompt or the end of the session. A prompt you queue while Claude is working
+looks the same to the bot. In both cases the earlier task ends as `failed`, with the
+note `replaced by next prompt`, and sends no alert.
 
-## Commands
+Detecting crashed sessions needs Linux or Android. Elsewhere such a task stays
+`running` until the next prompt in that session.
 
-| Command | Description |
-|---|---|
-| `/start` | Show the menu |
-| `/help` | List commands |
-| `/add 2 3` | Add numbers |
-| `/notifications` | Unread GitHub notifications |
-| `/prs` | Open pull requests from others to your repositories |
-| `/tasks` | Table of Claude Code tasks, with a Refresh button |
-| `/claude` | Claude usage and time until reset |
-| any text | The bot repeats it |
+## Buttons and commands
+
+`/start` shows the buttons. Each result has a **Refresh** button.
+
+| Button | Command | Result |
+|---|---|---|
+| 📋 Tasks | `/tasks` | Table of Claude Code tasks |
+| 🐙 GitHub | `/github` | Pull requests, notifications and invitations |
+| 🤖 Claude | `/claude` | Claude usage, time until reset, running tasks |
+| ❓ Help | `/help` | List of commands |
+| | `/prs` | Up to 10 open pull requests from others |
+| | `/notifications` | Up to 10 unread notifications |
+| | `/add 2 3` | Add numbers |
+| | any other text | The bot repeats it |
 
 ## Project structure
 
 ```
 src/myteamstat/
+├── cli.py               # the myteamstat command
 ├── bot.py               # builds and starts the app
 ├── config.py            # reads .env
+├── paths.py             # where settings, database and logs live
+├── env.example          # template for .env
 ├── authorization.py     # owner-only access
-├── handlers/            # Telegram commands and buttons
-│   ├── basic.py
+├── handlers/
+│   ├── basic.py         # main buttons, start, help, add, echo
+│   ├── view.py          # a result with a Refresh button
 │   ├── github.py
 │   └── claude.py
 ├── github/
@@ -158,21 +223,38 @@ src/myteamstat/
 │   ├── process.py       # detects crashed sessions
 │   ├── messages.py      # task table and alert texts
 │   └── watcher.py       # timer that sends Claude alerts
-└── database/
-    ├── database.py      # the SQLite file
-    ├── github.py        # alerts already sent
-    └── claude.py        # Claude tasks and usage
-deploy/
-├── install.sh           # installs the service
-└── myteamstat.service   # service template
+├── database/
+│   ├── database.py      # opens and upgrades the SQLite file
+│   ├── github.py        # alerts already sent
+│   ├── claude.py        # Claude tasks and usage
+│   └── migrations/      # SQL files that create and change the tables
+└── service/manager.py   # background service for each system
+packaging/               # builds and checks the executables
+.github/workflows/       # tests.yml and build.yml
 tests/
 ```
+
+## Database
+
+One SQLite file, `myteamstat.db`, next to `.env`. It is created and upgraded by itself.
+
+| Table | Content |
+|---|---|
+| `sent` | GitHub alerts already sent, kept for 180 days |
+| `claude_tasks` | The last 200 Claude Code tasks and subagents |
+| `claude_usage` | Newest state of each usage limit |
+| `claude_events` | Claude alerts waiting to be sent |
+
+To change a table, add a file such as `migrations/003_name.sql`. Do not edit the old
+files. Do not use `;` inside comments or text in them.
 
 ## Adding a feature
 
 1. Put the logic in its own folder, such as `github/`.
-2. Add a module in `handlers/` with a `register(app)` function.
-3. Call it in `bot.py` **before** `basic.register(app)`.
+2. Add a module in `handlers/` with a `register(app)` function. `add_view` gives you a
+   command, a Refresh button and, if you want, a main button.
+3. Call it in `bot.py` **before** `basic.register(app)`, and add the command to
+   `COMMANDS` in `basic.py`.
 4. Add a test, then update the status table.
 
 ## Roadmap
@@ -184,11 +266,24 @@ tests/
 - [x] **0.5** Claude Code task alerts
 - [x] **0.6** Usage reset countdown and alerts
 - [x] **0.7** Claude Code task table
+- [x] **0.8** Main buttons, every system, migrations, GitHub workflows
+- [ ] **0.9** Claude alerts from a laptop when the bot runs on a server
 
-## Tests
+## Tests and releases
 
 ```bash
 pytest
+```
+
+- **Tests** runs on every push, on Linux and Windows.
+- **Build executables** runs when packaging or service code changes, or by hand from
+  the Actions page. It also tests macOS, and installs the real service on Windows and
+  macOS. Nothing in it tests Android.
+
+To publish a release, change `__version__` in `src/myteamstat/__init__.py`, commit, then:
+
+```bash
+git tag v0.8.0 && git push origin v0.8.0
 ```
 
 ## Troubleshooting
@@ -196,6 +291,6 @@ pytest
 - `Unknown scheme for proxy URL 'socks://...'`: set `PROXY_URL` in `.env`.
 - `pip` fails because of the proxy: run `unset ALL_PROXY all_proxy` in that terminal.
 - `Conflict` error: another copy of the bot is running.
-  Stop the service before you start the bot by hand.
+  Run `myteamstat service uninstall` before you start the bot by hand.
 - `Invitation alerts are off` in the logs: add the `repo:invite` scope to your token, then restart.
-- `/claude` shows no data: run the Claude setup, then send a message in a terminal session.
+- `/claude` shows no data: run `myteamstat claude connect`, then send a message in a terminal session.

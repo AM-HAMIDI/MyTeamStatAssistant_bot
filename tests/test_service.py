@@ -1,3 +1,4 @@
+import os
 import plistlib
 import subprocess
 import sys
@@ -6,7 +7,7 @@ from xml.etree import ElementTree
 
 import pytest
 
-from myteamstat import cli
+from myteamstat import cli, paths
 from myteamstat.service import manager
 
 
@@ -29,7 +30,8 @@ def test_windows_task_is_valid_xml(monkeypatch):
     root = ElementTree.fromstring(manager.WindowsTask().text().partition("?>")[2])
     values = {element.tag.rpartition("}")[2]: element.text for element in root.iter()}
     assert values["Command"].endswith("myteamstat.exe")
-    assert values["Arguments"] == "run --log-file"
+    assert values["Arguments"].endswith("run --log-file")
+    assert str(manager.HOME) in values["Arguments"]
 
 
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="runs the Android script")
@@ -64,10 +66,19 @@ def test_termux_script_restarts_and_stops(monkeypatch, tmp_path):
 
 
 def test_init_keeps_existing_settings(monkeypatch, tmp_path):
-    monkeypatch.setattr(cli, "HOME", tmp_path / "new")
-    monkeypatch.setattr(cli, "ENV_FILE", tmp_path / "new" / ".env")
+    monkeypatch.setattr(paths, "HOME", tmp_path / "new")
+    monkeypatch.setattr(paths, "ENV_FILE", tmp_path / "new" / ".env")
     cli.main(["init"])
-    assert "OWNER_ID=" in cli.ENV_FILE.read_text()
-    cli.ENV_FILE.write_text("HTTP_API=mine")
+    assert "OWNER_ID=" in paths.ENV_FILE.read_text()
+    paths.ENV_FILE.write_text("HTTP_API=mine")
     cli.main(["init"])
-    assert cli.ENV_FILE.read_text() == "HTTP_API=mine"
+    assert paths.ENV_FILE.read_text() == "HTTP_API=mine"
+
+
+def test_home_option_selects_the_folder(tmp_path):
+    result = subprocess.run(
+        [sys.executable, "-m", "myteamstat", "--home", str(tmp_path), "run", "--log-file"],
+        env={key: value for key, value in os.environ.items() if key != "HTTP_API"})
+    assert result.returncode == 1
+    log = (tmp_path / "myteamstat.log").read_text(encoding="utf-8")
+    assert "Set HTTP_API" in log and str(tmp_path) in log
