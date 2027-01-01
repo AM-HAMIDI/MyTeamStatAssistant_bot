@@ -1,4 +1,4 @@
-"""Checks a built executable: python packaging/smoke_test.py dist/myteamstat
+"""Checks a built program: python packaging/smoke_test.py dist/myteamstat
 
 Installs and removes the real background service on Windows and macOS.
 """
@@ -11,7 +11,9 @@ import tempfile
 import time
 from pathlib import Path
 
-program = Path(sys.argv[1]).resolve() / ("myteamstat.exe" if os.name == "nt" else "myteamstat")
+program = Path(sys.argv[1]).absolute()
+if program.is_dir():
+    program /= "myteamstat.exe" if os.name == "nt" else "myteamstat"
 home = Path(tempfile.mkdtemp())
 environment = {**os.environ, "MYTEAMSTAT_HOME": str(home), "PYTHONUTF8": "1"}
 
@@ -27,7 +29,8 @@ def run(*arguments: str, **options) -> str:
 
 
 run("--version")
-run("init")
+run("init", "--http-api", "123:INVALID", "--owner-id", "1")
+assert "HTTP_API=123:INVALID\n" in (home / ".env").read_text()
 event = {"hook_event_name": "UserPromptSubmit", "session_id": "s", "cwd": "/x/demo"}
 run("hook", input=json.dumps(event).encode())
 database = sqlite3.connect(home / "myteamstat.db")
@@ -39,7 +42,6 @@ assert (home / "pictures" / "midnight.png").stat().st_size > 10_000
 
 if sys.platform in ("win32", "darwin"):
     # Telegram rejects this token. That message in the log proves the service ran.
-    (home / ".env").write_text("HTTP_API=123:INVALID\nOWNER_ID=1\n")
     log = home / "myteamstat.log"
     run("service", "install")
     try:
