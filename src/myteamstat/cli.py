@@ -5,21 +5,8 @@ so it must not load the Telegram library. --home must be known before paths.py l
 """
 import argparse
 import os
-import shutil
 
 from myteamstat import __version__
-
-
-def init() -> None:
-    """Create the settings file if it does not exist."""
-    from myteamstat import paths
-    if paths.ENV_FILE.exists():
-        print(f"Settings: {paths.ENV_FILE}")
-        return
-    paths.HOME.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(paths.PACKAGE / "env.example", paths.ENV_FILE)
-    os.chmod(paths.ENV_FILE, 0o600)  # it will hold your tokens
-    print(f"Created {paths.ENV_FILE}\nFill it in, then run: myteamstat service install")
 
 
 def run(log_file: bool) -> None:
@@ -65,7 +52,14 @@ def main(arguments: list[str] | None = None) -> None:
     commands = parser.add_subparsers(dest="command")
     runner = commands.add_parser("run", help="run the bot in this window (default)")
     runner.add_argument("--log-file", action="store_true", help="write logs to a file")
-    commands.add_parser("init", help="create the settings file")
+    starter = commands.add_parser(
+        "init", help="create the settings file",
+        description="Asks for the settings, unless you give them here. Other users of this computer "
+                    "can see arguments while the command runs, so prefer --env or the questions "
+                    "for tokens on a shared one.")
+    starter.add_argument("--env", metavar="FILE", help="use this finished .env file")
+    for name in ("HTTP_API", "OWNER_ID", "GITHUB_PAT", "PROXY_URL", "POLL_MINUTES"):
+        starter.add_argument(f"--{name.lower().replace('_', '-')}", dest=name, metavar="VALUE")
     commands.add_parser("service", help="start the bot with this device").add_argument(
         "action", choices=["install", "uninstall", "restart", "status"])
     commands.add_parser("claude", help="connect Claude Code on this device").add_argument(
@@ -78,7 +72,9 @@ def main(arguments: list[str] | None = None) -> None:
         os.environ["MYTEAMSTAT_HOME"] = options.home
 
     if options.command == "init":
-        init()
+        from myteamstat import setup_env
+        setup_env.init(options.env, {name: value for name, value in vars(options).items()
+                                     if name.isupper() and value is not None})
     elif options.command == "service":
         service(options.action)
     elif options.command == "claude":
