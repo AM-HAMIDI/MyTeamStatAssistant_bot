@@ -16,10 +16,16 @@ from telegram.ext import (
     filters,
 )
 
+from myteamstat.github.client import GitHub
 from myteamstat.handlers.basic import button
 
 Render = Callable[[dict], Awaitable[dict]]
 log = logging.getLogger(__name__)
+
+
+def github_of(bot_data: dict) -> GitHub:
+    settings = bot_data["settings"]
+    return GitHub(settings.github_token or "", settings.proxy_url)
 
 
 async def picture(module: str, function: str, *arguments) -> dict | None:
@@ -53,17 +59,23 @@ async def replace(query, content: dict, markup) -> None:
 
 
 def add_view(app: Application, name: str, render: Render, main_button: bool = False) -> None:
-    """Answer /name, its button and its Refresh. `render` turns bot_data into a message."""
-    markup = InlineKeyboardMarkup([[
-        InlineKeyboardButton("🔄 Refresh", callback_data=f"refresh:{name}")]])
+    """Answer /name, its button and its Refresh.
+
+    `render` turns bot_data into a message, with optional `buttons` above Refresh.
+    """
+    refresh_key = InlineKeyboardButton("🔄 Refresh", callback_data=f"refresh:{name}")
+
+    async def result(context: ContextTypes.DEFAULT_TYPE) -> tuple[dict, InlineKeyboardMarkup]:
+        content = await render(context.bot_data)
+        return content, InlineKeyboardMarkup([*content.pop("buttons", []), [refresh_key]])
 
     async def show(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await update.effective_chat.send_action(ChatAction.TYPING)
-        await send(update.message, await render(context.bot_data), markup)
+        await send(update.message, *await result(context))
 
     async def refresh(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await update.callback_query.answer("Updating…")
-        await replace(update.callback_query, await render(context.bot_data), markup)
+        await replace(update.callback_query, *await result(context))
 
     app.add_handler(CommandHandler(name, show, filters.UpdateType.MESSAGE))
     app.add_handler(CallbackQueryHandler(refresh, pattern=f"^refresh:{name}$"))

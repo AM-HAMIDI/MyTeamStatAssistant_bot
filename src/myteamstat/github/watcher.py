@@ -3,11 +3,23 @@ import logging
 from datetime import datetime
 
 import httpx
+from telegram import InlineKeyboardMarkup
 from telegram.ext import Application, ContextTypes
 
 from myteamstat.github.invitation import fetch_invitations, format_invitations
 from myteamstat.github.notification import fetch_unread, format_notifications
-from myteamstat.github.pr import add_branches, api_url, fetch_incoming, format_prs
+from myteamstat.github.pr import (
+    add_branches,
+    api_url,
+    fetch_incoming,
+    fetch_refused,
+    format_prs,
+    login,
+)
+from myteamstat.github.refusal import closed_without_merge, requested_changes
+from myteamstat.handlers.pull_request import pr_buttons
+from myteamstat.handlers.view import github_of
+from myteamstat.themes import current_theme
 
 log = logging.getLogger(__name__)
 
@@ -16,35 +28,58 @@ BATCH = 10
 SAME_EVENT_SECONDS = 120
 
 
-async def _send_new(context, items: list[dict], to_text) -> None:
+async def _send_new(context, items: list[dict], to_text, buttons: bool = False) -> None:
     store = context.bot_data["store"]
     new = store.unseen(items)
     for start in range(0, len(new), BATCH):
         batch = new[start:start + BATCH]
-        await context.bot.send_message(context.bot_data["settings"].owner_id, await to_text(batch))
+        markup = InlineKeyboardMarkup(pr_buttons(store, batch)) if buttons else None
+        await context.bot.send_message(context.bot_data["settings"].owner_id, await to_text(batch),
+                                       reply_markup=markup)
         # Saved only after sending, so a failed message is retried next time
         store.mark_sent(batch)
     store.mark_sent(items)
 
 
 async def check_prs(context) -> list[dict]:
-    settings = context.bot_data["settings"]
-    access = (settings.github_token, settings.proxy_url)
+    github = github_of(context.bot_data)
 
     async def to_text(batch):
-        return format_prs([await add_branches(pr, *access) for pr in batch], "New pull requests:")
+        return format_prs([await add_branches(pr, github) for pr in batch], "New pull requests:")
 
-    prs = await fetch_incoming(*access)
-    await _send_new(context, prs, to_text)
+    prs = await fetch_incoming(github)
+    await _send_new(context, prs, to_text, buttons=True)
     return prs
 
 
+async def check_refused(context) -> None:
+    """Your own pull requests that were not accepted."""
+    store, github = context.bot_data["store"], github_of(context.bot_data)
+    icon = current_theme(context.bot_data).icons["failed"]
+    changes, closed = await fetch_refused(github)
+    for prs, kind in ((changes, "changes"), (closed, "closed")):
+        # Details are only read again after something happened in the pull request
+        looked_at = {pr["url"]: {"id": f"{kind}-seen:{pr['url']}", "updated_at": pr["changed_at"]}
+                     for pr in prs}
+        for pr in prs:
+            mark = looked_at[pr["url"]]
+            if store.unseen([mark]):
+                alerts = await requested_changes(pr, github) if kind == "changes" \
+                    else await closed_without_merge(pr, await login(github), github)
+                for alert in store.unseen(alerts):
+                    await context.bot.send_message(
+                        context.bot_data["settings"].owner_id, f"{icon} {alert['text']}",
+                        reply_markup=InlineKeyboardMarkup(pr_buttons(store, [pr])))
+                    store.mark_sent([alert])
+                store.mark_sent(alerts)
+            store.mark_sent([mark])
+
+
 async def check_invitations(context) -> None:
-    settings = context.bot_data["settings"]
     if context.bot_data.get("invitations_off"):
         return
     try:
-        items = await fetch_invitations(settings.github_token, settings.proxy_url)
+        items = await fetch_invitations(github_of(context.bot_data))
     except httpx.HTTPStatusError as error:
         if error.response.status_code != 404:
             raise
@@ -69,9 +104,8 @@ def announces_pr(item: dict, opened: dict[str, str]) -> bool:
 
 
 async def check_notifications(context, prs: list[dict]) -> None:
-    settings = context.bot_data["settings"]
     opened = {api_url(pr): pr["updated_at"] for pr in prs}
-    items = await fetch_unread(settings.github_token, settings.proxy_url, limit=50)
+    items = await fetch_unread(github_of(context.bot_data), limit=50)
 
     async def to_text(batch):
         return format_notifications(batch, "New GitHub notifications:")
@@ -89,6 +123,10 @@ async def check_github(context: ContextTypes.DEFAULT_TYPE) -> None:
         prs = await check_prs(context)
     except httpx.HTTPError as error:
         log.warning("Pull request check failed: %r", error)
+    try:
+        await check_refused(context)
+    except httpx.HTTPError as error:
+        log.warning("Check of your own pull requests failed: %r", error)
     try:
         await check_invitations(context)
     except httpx.HTTPError as error:
