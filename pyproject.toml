@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "myteamstat-assistant"
-version = "0.7.0"
+dynamic = ["version"]
 description = "Personal developer assistant bot for Telegram"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -16,13 +16,19 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+build = ["pyinstaller>=6"]
 
 [project.scripts]
-myteamstat = "myteamstat.bot:main"
-myteamstat-claude-setup = "myteamstat.agent.claude.setup:main"
+myteamstat = "myteamstat.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+myteamstat = ["env.example", "database/migrations/*.sql"]
+
+[tool.setuptools.dynamic]
+version = {attr = "myteamstat.__version__"}
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

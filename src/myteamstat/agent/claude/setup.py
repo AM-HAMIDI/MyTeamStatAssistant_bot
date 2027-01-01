@@ -1,19 +1,22 @@
 """Connects Claude Code to the bot by editing ~/.claude/settings.json.
 
-Existing hooks are kept and a backup is saved. Use --remove to undo.
+Existing hooks are kept and a backup is saved.
 """
-import argparse
 import json
 import os
+import re
 import shlex
 import shutil
-import sys
 import time
 from pathlib import Path
 
+from myteamstat.paths import program
+
 SETTINGS = Path.home() / ".claude" / "settings.json"
-MODULE = "myteamstat.agent.claude.recorder"
-COMMAND = f"{shlex.quote(sys.executable)} -m {MODULE}"
+# Forward slashes work in every shell Claude Code uses, also on Windows
+COMMAND = shlex.join([program()[0].replace("\\", "/"), *program()[1:], "hook"])
+# Also matches the command used before version 0.8
+OURS = re.compile(r"myteamstat(\.exe)?'? hook|myteamstat\.agent\.claude\.recorder")
 EVENTS = ("UserPromptSubmit", "Stop", "StopFailure", "SubagentStart", "SubagentStop",
           "SessionEnd", "Notification")
 
@@ -26,7 +29,7 @@ def disconnect(settings: dict) -> dict:
             continue
         groups = []
         for group in hooks[event]:
-            kept = [h for h in group.get("hooks", []) if MODULE not in h.get("command", "")]
+            kept = [h for h in group.get("hooks", []) if not OURS.search(h.get("command", ""))]
             if kept:
                 groups.append({**group, "hooks": kept})
         if groups:
@@ -35,7 +38,7 @@ def disconnect(settings: dict) -> dict:
             del hooks[event]
     if "hooks" in result and not hooks:
         del result["hooks"]
-    if MODULE in (result.get("statusLine") or {}).get("command", ""):
+    if OURS.search((result.get("statusLine") or {}).get("command", "")):
         del result["statusLine"]
     return result
 
@@ -52,19 +55,16 @@ def connect(settings: dict) -> dict:
     return result
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--remove", action="store_true", help="disconnect Claude Code")
-    remove = parser.parse_args().remove
+def update(remove: bool) -> None:
     path = SETTINGS.resolve()
-    old = json.loads(path.read_text()) if path.exists() else {}
+    old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     new = disconnect(old) if remove else connect(old)
     if new == old:
         print("Nothing to change.")
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n")
+    temporary.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if path.exists():
         backup = path.with_name(f"{path.name}.{int(time.time())}.bak")
         shutil.copy2(path, backup)
@@ -73,7 +73,3 @@ def main() -> None:
     os.replace(temporary, path)
     print("Claude Code disconnected." if remove else
           "Claude Code connected. Restart open sessions to apply it.")
-
-
-if __name__ == "__main__":
-    main()

@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import sys
@@ -5,6 +6,7 @@ import sys
 import pytest
 
 from myteamstat.agent.claude import messages, recorder, setup
+from myteamstat.database.claude import ClaudeStore
 
 
 def status(used, resets_at, window="five_hour"):
@@ -77,15 +79,40 @@ def test_setup_refuses_to_replace_a_status_line():
         setup.connect({"statusLine": {"type": "command", "command": "mine"}})
 
 
+def test_setup_replaces_the_old_command():
+    command = "/x/python -m myteamstat.agent.claude.recorder"
+    old = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": command}]}]},
+           "statusLine": {"type": "command", "command": f"{command} status"}}
+    assert setup.connect(old) == setup.connect({})
+
+
+@pytest.mark.parametrize("command", [
+    "/opt/myteamstat/myteamstat hook", "'C:/my apps/myteamstat.exe' hook status",
+    "/x/python -m myteamstat hook"])
+def test_setup_recognizes_its_own_command(command):
+    assert setup.OURS.search(command)
+
+
 def test_recorder_never_fails(monkeypatch, tmp_path, capsys):
-    monkeypatch.setattr(recorder, "DEFAULT_PATH", tmp_path / "missing" / "x.db")
-    monkeypatch.setattr(sys, "argv", ["recorder", "status"])
+    monkeypatch.setattr(recorder, "DB_FILE", tmp_path / "missing" / "x.db")
     monkeypatch.setattr(sys, "stdin", open(os.devnull))
-    recorder.main()
+    recorder.record(status_line=True)
     assert capsys.readouterr().out == "Claude\n"
 
 
+def test_hook_command_saves_a_task(tmp_path):
+    """The whole path Claude Code uses, in a real process."""
+    event = {"hook_event_name": "UserPromptSubmit", "session_id": "s",
+             "cwd": "/home/me/پروژه", "prompt": "سلام"}
+    subprocess.run([sys.executable, "-m", "myteamstat", "hook"], check=True,
+                   input=json.dumps(event, ensure_ascii=False).encode(),
+                   env={**os.environ, "MYTEAMSTAT_HOME": str(tmp_path)})
+    task = ClaudeStore(tmp_path / "myteamstat.db").running()[0]
+    assert (task["project"], task["title"]) == ("پروژه", "سلام")
+
+
 def test_recorder_needs_only_the_standard_library():
-    code = f"import {recorder.__name__}, sys; print('httpx' in sys.modules, 'telegram' in sys.modules)"
+    code = ("import myteamstat.cli, myteamstat.agent.claude.recorder, sys; "
+            "print('httpx' in sys.modules, 'telegram' in sys.modules)")
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert result.stdout.split() == ["False", "False"]

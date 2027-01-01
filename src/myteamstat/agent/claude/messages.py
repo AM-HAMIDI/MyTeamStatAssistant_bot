@@ -33,8 +33,8 @@ def task_text(task, show_title: bool) -> str:
 def format_tasks(running, recent, show_titles: bool) -> str:
     """An HTML message with one row per task, running tasks first."""
     if not running and not recent:
-        return ("No Claude tasks yet. Run myteamstat-claude-setup, "
-                "then use Claude Code.")
+        return ("No Claude tasks yet. Run `myteamstat claude connect`, "
+                "then use Claude Code on this device.")
     lines = [f"   {'STATUS':<8}{'TASK':<{NAME_WIDTH}} TIME"]
     for task in [*running, *recent][:MAX_ROWS]:
         name = f"↳ {task['title']}" if task["kind"] == "agent" else f"#{task['id']} {task['project']}"
@@ -53,7 +53,7 @@ def format_tasks(running, recent, show_titles: bool) -> str:
 
 def format_usage(rows) -> str:
     if not rows:
-        return ("No Claude usage data yet. Run myteamstat-claude-setup, "
+        return ("No Claude usage data yet. Run `myteamstat claude connect`, "
                 "then use Claude Code in a terminal.")
     lines = []
     for row in rows:

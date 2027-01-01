@@ -2,5 +2,9 @@
 .venv/
 __pycache__/
 *.egg-info/
-*.db
+*.db*
+*.log*
+build/
+dist/
+service.pid
 .pytest_cache/
