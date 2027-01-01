@@ -8,6 +8,8 @@ from myteamstat.agent.claude import process, recorder, watcher
 from myteamstat.agent.claude.board import LIMITS, build_board
 from myteamstat.agent.claude.messages import format_board
 from myteamstat.config import Settings
+from myteamstat.images.task_table import draw_task_table
+from myteamstat.themes import load_theme
 
 
 @pytest.fixture
@@ -20,7 +22,7 @@ def send(claude):
 
 
 def table(claude, titles=False):
-    return format_board(build_board(claude.store, titles))
+    return format_board(build_board(claude.store, titles), load_theme().icons)
 
 
 def test_finished_task_is_announced_once(claude, send):
@@ -178,8 +180,6 @@ def test_waiting_for_you(claude, send):
 
 
 def test_full_table_fits_in_one_message_and_draws(claude, send):
-    from myteamstat.images.task_table import draw_task_table
-    from myteamstat.themes import load_theme
     for number in range(60):
         send("UserPromptSubmit", session=str(number), prompt="<&>" * 40)
         send("TaskCreated", session=str(number), task_id="1", task_subject="<&>" * 40)
@@ -188,5 +188,5 @@ def test_full_table_fits_in_one_message_and_draws(claude, send):
     board = build_board(claude.store, True)
     assert {name: len(rows) for name, rows in board.rows.items()} == LIMITS
     # Telegram counts the text that remains after reading the HTML
-    assert len(unescape(format_board(board))) < 4096
+    assert len(unescape(format_board(board, load_theme().icons))) < 4096
     assert draw_task_table(board, load_theme()).startswith(b"\x89PNG")

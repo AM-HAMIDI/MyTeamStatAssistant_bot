@@ -1,6 +1,8 @@
 """Basic commands: start, help, add and echo, and the main buttons."""
-from telegram import ReplyKeyboardMarkup, Update
+from telegram import KeyboardButton, ReplyKeyboardMarkup, Update
 from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
+
+from myteamstat.themes import Theme, current_theme
 
 COMMANDS = [
     ("tasks", "Table of Claude tasks"),
@@ -8,6 +10,7 @@ COMMANDS = [
     ("claude", "Claude usage and reset times"),
     ("prs", "Open pull requests to your repositories"),
     ("notifications", "Unread GitHub notifications"),
+    ("theme", "Change colors, icons and buttons"),
     ("add", "Add numbers, for example /add 2 3"),
     ("start", "Show the buttons"),
     ("help", "List commands"),
@@ -15,8 +18,17 @@ COMMANDS = [
 HELP_TEXT = "\n".join(f"/{name} - {text}" for name, text in COMMANDS) \
     + "\nSend any other text and I will repeat it."
 
-BUTTONS = ReplyKeyboardMarkup([["📋 Tasks", "🐙 GitHub", "🤖 Claude"], ["❓ Help"]],
-                              resize_keyboard=True, is_persistent=True)
+# The main buttons, in rows. A theme decides their icons and colors.
+ROWS = [["Tasks", "GitHub", "Claude"], ["Theme", "Help"]]
+
+
+def main_buttons(theme: Theme) -> ReplyKeyboardMarkup:
+    def key(label: str) -> KeyboardButton:
+        look = theme.buttons[label.lower()]
+        return KeyboardButton(f"{look['icon']} {label}", style=look.get("style"))
+
+    return ReplyKeyboardMarkup([[key(label) for label in row] for row in ROWS],
+                               resize_keyboard=True, is_persistent=True)
 
 
 def button(name: str) -> filters.BaseFilter:
@@ -26,11 +38,12 @@ def button(name: str) -> filters.BaseFilter:
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     name = update.effective_user.first_name
-    await update.message.reply_text(f"Hi {name}! Choose a button below.", reply_markup=BUTTONS)
+    await update.message.reply_text(f"Hi {name}! Choose a button below.",
+                                    reply_markup=main_buttons(current_theme(context.bot_data)))
 
 
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    await update.message.reply_text(HELP_TEXT, reply_markup=BUTTONS)
+    await update.message.reply_text(HELP_TEXT, reply_markup=main_buttons(current_theme(context.bot_data)))
 
 
 async def add(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:

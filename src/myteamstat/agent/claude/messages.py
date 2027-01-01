@@ -5,27 +5,26 @@ from html import escape
 from myteamstat.agent.claude.board import SECTIONS, Board, duration
 
 WINDOW_NAMES = {"five_hour": "5-hour", "seven_day": "weekly"}
-ICONS = {"running": "🔄", "remaining": "⏳", "done": "✅", "failed": "❌"}
 
 
-def reset_text(window: str) -> str:
-    return f"♻️ Claude usage has reset ({WINDOW_NAMES.get(window, window)} limit)."
+def reset_text(window: str, icons: dict) -> str:
+    return f"{icons['reset']} Claude usage has reset ({WINDOW_NAMES.get(window, window)} limit)."
 
 
-def task_text(task, show_title: bool) -> str:
+def task_text(task, show_title: bool, icons: dict) -> str:
     took = duration(task["finished_at"] - task["started_at"])
     title = f"\n{task['title']}" if show_title and task["title"] else ""
     if task["status"] == "done":
-        return f"✅ Task #{task['id']} finished in {task['project']} ({took}).{title}"
+        return f"{icons['done']} Task #{task['id']} finished in {task['project']} ({took}).{title}"
     reason = task["detail"].replace("_", " ")
-    return f"❌ Task #{task['id']} failed in {task['project']} after {took}: {reason}.{title}"
+    return f"{icons['failed']} Task #{task['id']} failed in {task['project']} after {took}: {reason}.{title}"
 
 
-def format_board(board: Board) -> str:
+def format_board(board: Board, icons: dict) -> str:
     """The task table as HTML text, for devices that cannot draw the image."""
     parts = [f"<b>Claude tasks</b>, updated {board.updated}"]
     for section in SECTIONS:
-        parts.append(f"{ICONS[section]} <b>{section.capitalize()}</b>: {board.counts[section]}")
+        parts.append(f"{icons[section]} <b>{section.capitalize()}</b>: {board.counts[section]}")
         lines = []
         for row in board.rows[section]:
             steps = f" {row.steps[0]}/{row.steps[1]}" if row.steps else ""
