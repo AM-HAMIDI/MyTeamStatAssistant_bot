@@ -1,0 +1,14 @@
+{
+  "title": "Midnight",
+  "colors": {
+    "background": "#0f172a",
+    "card": "#1e293b",
+    "line": "#334155",
+    "text": "#f1f5f9",
+    "muted": "#94a3b8",
+    "running": "#38bdf8",
+    "remaining": "#fbbf24",
+    "done": "#34d399",
+    "failed": "#fb7185"
+  }
+}
