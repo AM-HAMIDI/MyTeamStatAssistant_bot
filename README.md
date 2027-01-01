@@ -94,7 +94,7 @@ The main buttons do the same as the commands. Each result has a **Refresh** butt
 | `/notifications` | Unread GitHub notifications |
 | `/summary` | Your day |
 | `/theme` | Change the look |
-| `/help`, `/start` | List of commands, main buttons |
+| `/help`, `/start` | List of commands with the version, main buttons |
 
 `/add 2 3` adds numbers, and any other text is repeated.
 

@@ -3,6 +3,8 @@ import sys
 import pytest
 from telegram import User
 
+from myteamstat import __version__
+
 @pytest.mark.parametrize("text, expected", [
     ("🐙 GitHub", "No open pull requests"), ("🐙 GitHub", "needs the repo:invite scope"),
     ("/github", "No unread GitHub notifications"), ("/prs", "No open pull requests"),
@@ -35,6 +37,10 @@ def test_tasks_are_text_without_pillow(bot, monkeypatch):
     monkeypatch.setitem(sys.modules, "myteamstat.images.task_table", None)
     answers = bot.send("/tasks")
     assert answers[0][0] == "sendMessage" and "Claude tasks" in answers[0][1]["text"]
+
+
+def test_help_shows_the_version(bot):
+    assert bot.send("/help")[0][1]["text"].endswith(f"Version {__version__}")
 
 
 def test_strangers_get_no_answer(bot):

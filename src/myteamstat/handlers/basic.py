@@ -2,6 +2,7 @@
 from telegram import KeyboardButton, ReplyKeyboardMarkup, Update
 from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
+from myteamstat import __version__
 from myteamstat.themes import Theme, current_theme
 
 COMMANDS = [
@@ -17,7 +18,7 @@ COMMANDS = [
     ("help", "List commands"),
 ]
 HELP_TEXT = "\n".join(f"/{name} - {text}" for name, text in COMMANDS) \
-    + "\nSend any other text and I will repeat it."
+    + f"\nSend any other text and I will repeat it.\n\nVersion {__version__}"
 
 # The main buttons, in rows. A theme decides their icons and colors.
 ROWS = [["Tasks", "GitHub", "Claude"], ["Summary", "Theme", "Help"]]
