@@ -1,0 +1,10 @@
+name: Idea
+description: Something the bot could do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do with the bot?
+    validations:
+      required: true

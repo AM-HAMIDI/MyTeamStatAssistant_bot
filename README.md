@@ -1,287 +1,188 @@
-# MyTeamStatAssistant
+<div align="center">
 
-[@MyTeamStatAssistant_bot](https://t.me/MyTeamStatAssistant_bot) is a personal developer assistant for Telegram, written in Python.
-It sends you an alert when:
+![MyTeamStatAssistant: Claude Code and GitHub in your Telegram](docs/images/banner.png)
 
-- someone opens a pull request to a repository you own
-- you get a GitHub notification or a repository invitation
-- your Claude usage limit resets
-- a Claude Code task finishes, fails, or waits for you
+[![Tests](https://github.com/AM-HAMIDI/MyTeamStatAssistant_bot/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/AM-HAMIDI/MyTeamStatAssistant_bot/actions/workflows/tests.yml)
+[![Feature tests](https://github.com/AM-HAMIDI/MyTeamStatAssistant_bot/actions/workflows/features.yml/badge.svg?branch=main)](https://github.com/AM-HAMIDI/MyTeamStatAssistant_bot/actions/workflows/features.yml)
+[![Build executables](https://github.com/AM-HAMIDI/MyTeamStatAssistant_bot/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/AM-HAMIDI/MyTeamStatAssistant_bot/actions/workflows/build.yml)
 
-It also keeps a table of your Claude Code tasks: running, done and failed.
+[Download](#download) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Themes](#themes) · [Guides](#guides)
 
-## Current status
+</div>
 
-| Part | Status |
+A personal assistant bot for developers. It runs on your own device with your own tokens,
+and only answers you.
+
+| | |
 |---|---|
-| `/start`, `/help`, `/add`, echo, menu buttons | Done |
-| `.env` settings and proxy support | Done |
-| Modular package structure | Done |
-| Owner-only access | Done |
-| View unread GitHub notifications | Done |
-| Automatic GitHub alerts | Done |
-| Pull request and invitation alerts | Done |
-| SQLite database (no duplicate alerts) | Done |
-| Claude Code task alerts | Done |
-| Task table as an image: running, remaining, done, failed | Done |
-| Claude usage reset alerts and countdown | Done |
-| Service that starts with the device (Linux, macOS, Windows, Android) | Done |
-| Main buttons: Tasks, GitHub, Claude | Done |
-| Database migrations | Done |
-| Tests and executables built by GitHub Actions | Done |
+| 📋 **Claude tasks** | What is running, remaining, done and failed, as one picture |
+| ⚠️ **Claude limits** | A warning at 80% and 95%, and a message when the limit resets |
+| 🐙 **GitHub** | New pull requests, notifications and invitations |
+| 🔀 **Pull requests** | Comment, approve and merge from Telegram. Conflicts are explained, not hidden |
+| ❌ **Your refused pull requests** | Who asked for changes, and what they wrote |
+| 📊 **Daily summary** | Your day in one picture, on request or every evening |
+| 🎨 **Themes** | Six looks for pictures, buttons and alerts, or your own |
 
-## Where it runs
+<p align="center">
+  <img src="docs/images/tasks.png" width="48%" alt="Task table with sections for running, remaining, done and failed tasks">
+  <img src="docs/images/summary.png" width="48%" alt="Daily summary with projects, Claude usage and GitHub numbers">
+</p>
 
-| Device | How | Starts |
+## Download
+
+Everything is on the [releases page](https://github.com/AM-HAMIDI/MyTeamStatAssistant_bot/releases/latest).
+
+| Device | File | Starts |
 |---|---|---|
-| Linux | executable or Python | with the computer, before login |
-| macOS (Apple silicon) | executable or Python | when you log in |
-| Windows | executable or Python | when you log in |
-| Android | Python in Termux | with the phone, using Termux:Boot |
-| iPhone, iPad | cannot run the bot, but the Telegram app controls it | - |
+| Windows | `myteamstat-windows-x64.zip` | when you log in |
+| Linux | `myteamstat-linux-x64.tar.gz` | with the computer, before login |
+| macOS, Apple silicon | `myteamstat-macos-arm64.tar.gz` | when you log in |
+| Android, with Termux | `myteamstat-android.tar.gz` | with the phone |
+| Anything with Python 3.10 | the `.whl` file | depends on the system |
+| iPhone, iPad | not possible, see below | - |
 
-iOS does not let an app keep a server running. Run the bot on another device and
-use it from Telegram on the iPhone.
+iOS does not let an app keep a server running. Run the bot on another device, and use it
+from Telegram on your iPhone.
 
-**Run only one copy at a time.** Two copies with the same token disturb each other.
+## Quick start
 
-**Claude Code alerts come only from the device that runs the bot.** If the bot is on
-a server and Claude Code on your laptop, GitHub alerts work but Claude alerts do not.
-
-## Setup
-
-### With an executable (Linux, macOS, Windows)
-
-No Python needed. Download the file for your system from the repository's Releases
-page, or from the newest **Build executables** run on the Actions page, and unpack it
-to a folder where it can stay. Then, in a terminal in that folder:
+1. Create a bot with [@BotFather](https://t.me/BotFather) and copy its token.
+2. Create a [classic GitHub token](https://github.com/settings/tokens). See [which scopes](docs/github.md#token) you need.
+3. Unpack the download to a folder where it can stay, and open a terminal there:
 
 ```bash
-./myteamstat init              # creates ~/.myteamstat/.env, fill it in
-./myteamstat run               # try it, stop with Ctrl+C
-./myteamstat service install   # keep it running
+./myteamstat init              # asks for your tokens and settings
+./myteamstat service install   # starts now, and with the device
+./myteamstat claude connect    # optional: Claude Code on this device
 ```
 
-On Windows, write `.\myteamstat.exe` instead of `./myteamstat`. The files are not
-signed, so Windows and macOS warn about them. On macOS, run
-`xattr -dr com.apple.quarantine .` in the folder first.
+4. Send `/start` to your bot.
 
-### With Python (3.10 or newer)
+On Windows, write `.\myteamstat.exe`. On Android, run `bash install.sh` instead.
+The [installation guide](docs/installation.md) has the details for each system.
+
+Instead of answering questions, you can hand over a finished file, or single values:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
-myteamstat init                # creates .env in this folder, fill it in
-myteamstat run
+./myteamstat init --env my.env
+./myteamstat init --http-api 123:ABC --owner-id 42 --github-pat ghp_xxx --poll-minutes 5
 ```
 
-### Android
+## How it works
 
-Install **Termux** and **Termux:Boot** from F-Droid, and open Termux:Boot once. Get the
-project into Termux, then in its folder:
+```mermaid
+flowchart TB
+    you(["📱 You, in Telegram"])
+    claude["🤖 Claude Code<br/>on the same device"]
+    github["🐙 GitHub"]
 
-```bash
-pkg install python python-pillow
-pip install -e .
-myteamstat init                # then: nano .env
-myteamstat service install
+    subgraph device["Your device: one background service"]
+        direction TB
+        lock{{"🔒 Owner check<br/>everyone else is ignored"}}
+
+        subgraph views["Buttons and commands"]
+            direction LR
+            v1["📋 Tasks"]
+            v2["🤖 Claude"]
+            v3["📊 Summary"]
+            v4["🐙 GitHub"]
+            v5["🔀 Pull request<br/>comment, approve, merge"]
+            v6["🎨 Theme"]
+        end
+
+        subgraph timers["Timers"]
+            direction LR
+            t1["Claude watcher<br/>every 10 seconds"]
+            t2["GitHub watcher<br/>every POLL_MINUTES"]
+            t3["Daily summary<br/>at SUMMARY_TIME"]
+        end
+
+        recorder["Recorder<br/>hooks and status line"]
+        db[("SQLite<br/>tasks, limits, sent alerts")]
+        api["GitHub client<br/>retries reading, never repeats a change"]
+        draw["Pictures and icons<br/>in your theme"]
+    end
+
+    you -->|message or button| lock --> views
+    claude -->|events| recorder --> db
+    db --> views
+    db <--> timers
+    views <--> api
+    timers <--> api
+    api <--> github
+    views --> draw
+    timers --> draw
+    draw -->|answers and alerts| you
 ```
 
-Also turn off battery optimization for Termux, or Android will stop the bot.
-
-### Settings
-
-Get a token from [@BotFather](https://t.me/BotFather). Never commit `.env`.
-
-| Setting | Meaning |
-|---|---|
-| `HTTP_API` | Bot token (required) |
-| `OWNER_ID` | Your Telegram user id, shown in the terminal when a blocked message arrives |
-| `GITHUB_PAT` | Classic GitHub token, see the scopes below |
-| `PROXY_URL` | Proxy for Telegram and GitHub, may be empty |
-| `POLL_MINUTES` | How often GitHub is checked (default 5) |
-| `CLAUDE_MIN_SECONDS` | Shorter Claude tasks send no alert (default 0, every task does) |
-| `CLAUDE_SHOW_TITLES` | `1` also sends the first 60 characters of your prompts to Telegram (default 0) |
-
-GitHub token scopes:
-
-| Scope | Gives you |
-|---|---|
-| `notifications` | Notifications, and pull requests to your **public** repositories |
-| `repo:invite` | Repository invitations |
-| `repo` | All of the above, and pull requests to your **private** repositories. It also allows writing to your code, so keep the token safe |
-
-## Run as a service
-
-```bash
-myteamstat service install     # start now and with the device
-myteamstat service status      # active or inactive
-myteamstat service restart     # after changing .env or the code
-myteamstat service uninstall
-```
-
-After a crash the bot starts again within about 15 seconds (Windows: one minute). Run `install` again
-after moving the program.
-
-| System | What it uses | Logs |
+| What happens | Who handles it | What you get |
 |---|---|---|
-| Linux | systemd user service | `journalctl --user -u myteamstat -f` |
-| macOS | launchd agent | `myteamstat.log` next to `.env` |
-| Windows | scheduled task | `myteamstat.log` next to `.env` |
-| Android | Termux:Boot script | `myteamstat.log` next to `.env` |
+| Claude starts, finishes, fails or waits | recorder → database → Claude watcher | an alert, and a row in the table |
+| A Claude limit reaches 80% or 95%, or resets | status line → database → Claude watcher | one alert for each |
+| Someone opens a pull request to your repository | GitHub watcher | an alert with a button to review it |
+| A reviewer refuses your pull request | GitHub watcher | the review and its comments |
+| You press **Merge** | pull request view | a question first, then the merge. With a conflict: the files and commands for your editor |
+| You press **Summary**, or the day ends | summary | your day as a picture |
 
-No alerts are sent while the device is off or asleep. GitHub alerts and usage
-resets arrive when it is back; Claude task alerts older than an hour are dropped.
+## Commands
 
-## Connect Claude Code
+The main buttons do the same as the commands. Each result has a **Refresh** button.
 
-```bash
-myteamstat claude connect
-myteamstat claude disconnect   # undo
-```
-
-This adds hooks and a status line to `~/.claude/settings.json`, after saving a
-backup. Your other hooks are kept. Restart open Claude Code sessions afterwards.
-Run it again after an update of the bot, in case it uses new hooks.
-
-- Claude Code gives its usage limits only to the status line, for Claude
-  subscribers, in a terminal session. The bot learns the reset time there and
-  alerts you when it passes, even if Claude Code is closed by then.
-- Usage from elsewhere, such as claude.ai, appears after your next terminal session.
-- The start of each prompt is saved in `myteamstat.db` on this computer. It is sent
-  to Telegram only with `CLAUDE_SHOW_TITLES=1`. Answers are never saved.
-
-### Task table
-
-![The task table](docs/images/tasks.png)
-
-| Section | Content |
+| Command | Result |
 |---|---|
-| Running | Prompts Claude is working on, with a progress bar when it has a plan. `↳` is a subagent |
-| Remaining | Planned steps that are not finished yet |
-| Done | Claude finished its answer. This does not check that the answer is right |
-| Failed | An error, a closed session, a crash, or you pressed Esc |
+| `/tasks` | Claude tasks: running, remaining, done, failed |
+| `/claude` | Claude limits and when they reset |
+| `/github` | Pull requests, notifications and invitations |
+| `/prs` | Pull requests to you and from you, each with its actions |
+| `/notifications` | Unread GitHub notifications |
+| `/summary` | Your day |
+| `/theme` | Change the look |
+| `/help`, `/start` | List of commands, main buttons |
 
-- **Remaining is often empty.** Opus 4.8, Sonnet 5 and newer models do not write a plan
-  unless you start Claude Code with `CLAUDE_CODE_ENABLE_TODO_TOOLS=1 claude`.
-- Names of steps and prompts are hidden until you set `CLAUDE_SHOW_TITLES=1`.
-- When you queue a prompt while Claude works, both tasks end together with one alert.
-- Seeing that you pressed Esc needs Claude Code 2.1.335 or newer.
-- Detecting crashed sessions needs Linux or Android.
+`/add 2 3` adds numbers, and any other text is repeated.
 
-## Buttons and commands
+## Themes
 
-`/start` shows the buttons. Each result has a **Refresh** button.
+Press **Theme** and choose. To make your own, see [the theme guide](src/myteamstat/assets/themes/README.md).
 
-| Button | Command | Result |
+![Six themes: Midnight, Ocean, Forest, Sunset, Daylight and Paper](docs/images/themes.png)
+
+## Settings
+
+`myteamstat init` creates a file named `.env`. After changing it, run `myteamstat service restart`.
+
+| Setting | Meaning | Default |
 |---|---|---|
-| 📋 Tasks | `/tasks` | Table of Claude Code tasks |
-| 🐙 GitHub | `/github` | Pull requests, notifications and invitations |
-| 🤖 Claude | `/claude` | Claude usage, time until reset, running tasks |
-| ❓ Help | `/help` | List of commands |
-| | `/prs` | Up to 10 open pull requests from others |
-| | `/notifications` | Up to 10 unread notifications |
-| | `/add 2 3` | Add numbers |
-| | any other text | The bot repeats it |
+| `HTTP_API` | Bot token | required |
+| `OWNER_ID` | Your Telegram user id. Without it nobody gets an answer, and the log shows the id of whoever writes | |
+| `GITHUB_PAT` | GitHub token | no GitHub |
+| `PROXY_URL` | Proxy for Telegram and GitHub | none |
+| `POLL_MINUTES` | How often GitHub is checked | 5 |
+| `CLAUDE_MIN_SECONDS` | Claude tasks shorter than this send no alert | 0 |
+| `CLAUDE_SHOW_TITLES` | `1` sends the start of your prompts and the names of steps to Telegram | 0 |
+| `CLAUDE_WARN_PERCENT` | When to warn about a limit | 80,95 |
+| `SUMMARY_TIME` | Send the summary every day at this time, such as `21:00` | off |
 
-## Project structure
+## Good to know
 
-```
-src/myteamstat/
-├── cli.py               # the myteamstat command
-├── bot.py               # builds and starts the app
-├── config.py            # reads .env
-├── paths.py             # where settings, database and logs live
-├── env.example          # template for .env
-├── authorization.py     # owner-only access
-├── handlers/
-│   ├── basic.py         # main buttons, start, help, add, echo
-│   ├── view.py          # a result with a Refresh button
-│   ├── github.py
-│   └── claude.py
-├── github/
-│   ├── client.py        # GitHub API requests
-│   ├── notification.py  # unread notifications
-│   ├── pr.py            # pull requests to your repositories
-│   ├── invitation.py    # repository invitations
-│   └── watcher.py       # timer that sends GitHub alerts
-├── agent/claude/
-│   ├── setup.py         # connects Claude Code to the bot
-│   ├── recorder.py      # run by Claude Code, saves events
-│   ├── process.py       # detects crashed sessions
-│   ├── messages.py      # task table and alert texts
-│   └── watcher.py       # timer that sends Claude alerts
-├── database/
-│   ├── database.py      # opens and upgrades the SQLite file
-│   ├── github.py        # alerts already sent
-│   ├── claude.py        # Claude tasks and usage
-│   └── migrations/      # SQL files that create and change the tables
-└── service/manager.py   # background service for each system
-packaging/               # builds and checks the executables
-.github/workflows/       # tests.yml and build.yml
-tests/
-```
+- **Run one copy per bot token.** Two copies disturb each other.
+- **Claude alerts come only from the device that runs the bot.** With the bot on a server,
+  Claude Code on your laptop is not seen.
+- **Your tokens stay on your device**, in a file only you can read. Never share `.env`.
+- **No alerts while the device sleeps.** Most of them arrive when it wakes up.
 
-## Database
+## Guides
 
-One SQLite file, `myteamstat.db`, next to `.env`. It is created and upgraded by itself.
+- [Installation on each system](docs/installation.md)
+- [Claude Code: tasks, limits and privacy](docs/claude-code.md)
+- [GitHub: token, pull requests and conflicts](docs/github.md)
+- [Development: structure, database, tests and releases](docs/development.md)
 
-| Table | Content |
-|---|---|
-| `sent` | GitHub alerts already sent, kept for 180 days |
-| `claude_tasks` | The last 500 Claude Code tasks and subagents |
-| `claude_steps` | Steps Claude planned |
-| `claude_usage` | Newest state of each usage limit |
-| `claude_events` | Claude alerts waiting to be sent |
+## Status
 
-To change a table, add a file such as `migrations/003_name.sql`. Do not edit the old
-files. Do not use `;` inside comments or text in them.
-
-## Adding a feature
-
-1. Put the logic in its own folder, such as `github/`.
-2. Add a module in `handlers/` with a `register(app)` function. `add_view` gives you a
-   command, a Refresh button and, if you want, a main button.
-3. Call it in `bot.py` **before** `basic.register(app)`, and add the command to
-   `COMMANDS` in `basic.py`.
-4. Add a test, then update the status table.
-
-## Roadmap
-
-- [x] **0.1** Basic bot and project structure
-- [x] **0.2** Owner-only access and GitHub connection
-- [x] **0.3** Pull request alerts without duplicates (SQLite)
-- [x] **0.4** Invitations and other GitHub notifications
-- [x] **0.5** Claude Code task alerts
-- [x] **0.6** Usage reset countdown and alerts
-- [x] **0.7** Claude Code task table
-- [x] **0.8** Main buttons, every system, migrations, GitHub workflows
-- [x] **1.0** First release, with the task table as an image
-- [ ] Claude alerts from a laptop when the bot runs on a server
-
-## Tests and releases
-
-```bash
-pytest
-```
-
-- **Tests** runs on every push, on Linux and Windows.
-- **Build executables** runs when packaging or service code changes, or by hand from
-  the Actions page. It also tests macOS, and installs the real service on Windows and
-  macOS. Nothing in it tests Android.
-
-To publish a release, change `__version__` in `src/myteamstat/__init__.py`, commit, then:
-
-```bash
-git tag v1.0.0 && git push origin v1.0.0
-```
-
-## Troubleshooting
-
-- `Unknown scheme for proxy URL 'socks://...'`: set `PROXY_URL` in `.env`.
-- `pip` fails because of the proxy: run `unset ALL_PROXY all_proxy` in that terminal.
-- `Conflict` error: another copy of the bot is running.
-  Run `myteamstat service uninstall` before you start the bot by hand.
-- `Invitation alerts are off` in the logs: add the `repo:invite` scope to your token, then restart.
-- `/claude` shows no data: run `myteamstat claude connect`, then send a message in a terminal session.
+| Version | Content | |
+|---|---|---|
+| 0.1 to 0.8 | Bot, GitHub alerts, Claude alerts, database, services for each system | ✅ |
+| 1.0 | Task table as a picture, first release | ✅ |
+| 1.1 | Themes, limit warnings, pull request actions, daily summary, easy setup, Android package | ✅ |
+| Next | Claude alerts from several devices | planned |
