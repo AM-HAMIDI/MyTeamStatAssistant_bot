@@ -20,4 +20,4 @@ async def fetch_invitations(token: str, proxy_url: str | None = None,
 def format_invitations(items: list[dict]) -> str:
     lines = [f"• {item['inviter']} invited you to {item['repo']}\n  {item['url']}"
              for item in items]
-    return "New repository invitations:\n" + "\n".join(lines)
+    return "Repository invitations:\n" + "\n".join(lines)

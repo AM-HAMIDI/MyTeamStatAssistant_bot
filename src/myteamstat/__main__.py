@@ -1,3 +1,4 @@
-from myteamstat.bot import main
+from myteamstat.cli import main
 
-main()
+if __name__ == "__main__":
+    main()

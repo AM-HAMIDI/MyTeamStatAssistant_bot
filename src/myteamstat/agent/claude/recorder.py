@@ -9,7 +9,7 @@ from pathlib import Path
 
 from myteamstat.agent.claude.process import find_claude
 from myteamstat.database.claude import ClaudeStore
-from myteamstat.database.database import DEFAULT_PATH
+from myteamstat.paths import DB_FILE
 
 WINDOWS = {"five_hour": "5h", "seven_day": "7d"}
 NEEDS_YOU = ("permission_prompt", "elicitation_dialog")
@@ -52,11 +52,11 @@ def record_hook(data: dict, store: ClaudeStore) -> None:
         store.add_event("waiting", project)
 
 
-def main() -> None:
-    status_line = sys.argv[1:] == ["status"]
+def record(status_line: bool) -> None:
     try:
-        data = json.load(sys.stdin)
-        store = ClaudeStore(DEFAULT_PATH)
+        # Bytes, because Windows would guess the wrong text encoding
+        data = json.loads(sys.stdin.buffer.read())
+        store = ClaudeStore(DB_FILE)
         if status_line:
             print(record_status(data, store))
         else:
@@ -66,5 +66,5 @@ def main() -> None:
               file=sys.stdout if status_line else sys.stderr)
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == "__main__":  # the command used before version 0.8
+    record(status_line=sys.argv[1:] == ["status"])

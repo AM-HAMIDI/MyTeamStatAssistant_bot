@@ -64,12 +64,12 @@ def test_failed_task(claude, send, event, extra, reason):
     assert "❌ failed" in table(claude)
 
 
-def test_interrupted_task_fails_without_an_alert(claude, send):
+def test_replaced_task_fails_without_an_alert(claude, send):
     send("UserPromptSubmit")
     send("UserPromptSubmit")
     claude.check()
     assert claude.messages == []
-    assert len(claude.store.running()) == 1 and "interrupted" in table(claude)
+    assert len(claude.store.running()) == 1 and "replaced by next prompt" in table(claude)
 
 
 def test_sessions_are_independent(claude, send):
@@ -89,6 +89,10 @@ def test_subagents_are_listed_without_an_alert(claude, send):
     assert claude.messages == [] and len(claude.store.running()) == 1
 
 
+linux_only = pytest.mark.skipif(not os.path.exists("/proc/self/stat"), reason="needs /proc")
+
+
+@linux_only
 def test_task_of_a_dead_process_fails(claude, monkeypatch):
     child = subprocess.Popen(["sleep", "60"])
     identity = f"{child.pid}:{process._stat(child.pid)[1][19]}"
@@ -101,6 +105,7 @@ def test_task_of_a_dead_process_fails(claude, monkeypatch):
     assert "stopped unexpectedly" in claude.messages[0]
 
 
+@linux_only
 def test_reused_process_id_is_not_alive():
     assert not process.is_alive(f"{os.getpid()}:1")
 

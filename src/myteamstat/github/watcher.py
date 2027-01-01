@@ -24,6 +24,7 @@ async def _send_new(context, items: list[dict], to_text) -> None:
         await context.bot.send_message(context.bot_data["settings"].owner_id, await to_text(batch))
         # Saved only after sending, so a failed message is retried next time
         store.mark_sent(batch)
+    store.mark_sent(items)
 
 
 async def check_prs(context) -> list[dict]:
@@ -81,6 +82,7 @@ async def check_notifications(context, prs: list[dict]) -> None:
 
 
 async def check_github(context: ContextTypes.DEFAULT_TYPE) -> None:
+    context.bot_data["store"].clean()
     prs: list[dict] = []
     # Each check stands alone, so one failing does not stop the others
     try:

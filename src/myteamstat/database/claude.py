@@ -10,20 +10,6 @@ KEEP_TASKS = 200
 
 
 class ClaudeStore(Store):
-    # claude_tasks.kind is "task" (one prompt you sent) or "agent" (a subagent)
-    # claude_tasks.status is "running", "done" or "failed"
-    SCHEMA = """
-    CREATE TABLE IF NOT EXISTS claude_usage (
-        window TEXT PRIMARY KEY, used REAL, resets_at INTEGER, notified INTEGER DEFAULT 0);
-    CREATE TABLE IF NOT EXISTS claude_events (
-        id INTEGER PRIMARY KEY, kind TEXT, project TEXT, detail TEXT, created_at INTEGER);
-    CREATE TABLE IF NOT EXISTS claude_tasks (
-        id INTEGER PRIMARY KEY, kind TEXT, session_id TEXT, agent_id TEXT, project TEXT,
-        title TEXT, process TEXT, status TEXT DEFAULT 'running', detail TEXT DEFAULT '',
-        started_at INTEGER, finished_at INTEGER, announced INTEGER DEFAULT 0);
-    DROP TABLE IF EXISTS claude_turns;
-    """
-
     # Usage windows
 
     def record_usage(self, window: str, used: float, resets_at: int) -> None:
@@ -64,9 +50,10 @@ class ClaudeStore(Store):
     def start_task(self, session_id: str, project: str, title: str = "",
                    process: str | None = None) -> None:
         with self.connection:
-            # Claude Code reports nothing when you press Esc. The next prompt reveals it.
+            # Claude Code reports nothing when you press Esc, or when it moves on to a
+            # prompt you queued. The next prompt reveals both.
             self._finish("session_id = ? AND kind = 'task'", (session_id,),
-                         "failed", "interrupted", announced=1)
+                         "failed", "replaced by next prompt", announced=1)
             self._add_task("task", session_id, None, project, title, process)
             self.connection.execute(
                 "DELETE FROM claude_tasks WHERE status != 'running' AND id <= "

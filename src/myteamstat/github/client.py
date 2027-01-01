@@ -19,7 +19,7 @@ async def get_json(path: str, token: str, proxy_url: str | None = None,
             try:
                 response = await client.get(API_URL + path, headers=headers, params=params)
                 break
-            except httpx.ConnectError:  # common with an unstable proxy
+            except (httpx.ConnectError, httpx.RemoteProtocolError):  # common with an unstable proxy
                 if not left:
                     raise
                 await asyncio.sleep(RETRY_SECONDS)

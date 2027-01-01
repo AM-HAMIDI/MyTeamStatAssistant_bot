@@ -1,13 +1,11 @@
-"""Settings read from the .env file in the project root."""
+"""Settings read from the .env file."""
 import os
 from dataclasses import dataclass
 from pathlib import Path
 
 from dotenv import load_dotenv
 
-from myteamstat.database.database import DEFAULT_PATH
-
-ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+from myteamstat.paths import DB_FILE, ENV_FILE
 
 
 @dataclass(frozen=True)
@@ -19,14 +17,14 @@ class Settings:
     poll_minutes: int = 5
     claude_min_seconds: int = 0
     claude_show_titles: bool = False
-    db_path: Path = DEFAULT_PATH
+    db_path: Path = DB_FILE
 
 
 def load_settings() -> Settings:
     load_dotenv(ENV_FILE)
     token = os.getenv("HTTP_API")
     if not token:
-        raise SystemExit("Set HTTP_API in the .env file first.")
+        raise SystemExit(f"Set HTTP_API in {ENV_FILE} first. To create that file: myteamstat init")
     owner = os.getenv("OWNER_ID")
     return Settings(
         token=token,
