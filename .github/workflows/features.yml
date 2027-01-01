@@ -40,3 +40,6 @@ jobs:
       - name: Daily summary
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: python -m pytest tests/test_summary.py
+      - name: Setup and services
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python -m pytest tests/test_setup_env.py tests/test_service.py tests/test_database.py
