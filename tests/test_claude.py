@@ -15,8 +15,8 @@ def status(used, resets_at, window="five_hour"):
 
 
 def test_reset_is_announced_once(claude):
-    line = recorder.record_status(status(80, claude.clock.value + 3600), claude.store)
-    assert line == "Opus | 5h: 80%"
+    line = recorder.record_status(status(50, claude.clock.value + 3600), claude.store)
+    assert line == "Opus | 5h: 50%"
     claude.check()
     assert claude.messages == []
     claude.clock.value += 3601
@@ -27,7 +27,7 @@ def test_reset_is_announced_once(claude):
 
 def test_reset_is_announced_when_next_window_already_started(claude):
     first = claude.clock.value + 3600
-    recorder.record_status(status(80, first), claude.store)
+    recorder.record_status(status(50, first), claude.store)
     claude.clock.value += 3700
     recorder.record_status(status(1, first + 18000), claude.store)
     claude.check()
@@ -45,7 +45,7 @@ def test_old_session_cannot_overwrite_newer_usage(claude):
 
 
 def test_failed_message_is_retried(claude):
-    recorder.record_status(status(80, claude.clock.value + 10), claude.store)
+    recorder.record_status(status(50, claude.clock.value + 10), claude.store)
     claude.clock.value += 11
     working = claude.context.bot.send_message
 
