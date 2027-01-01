@@ -70,50 +70,7 @@ Instead of answering questions, you can hand over a finished file, or single val
 
 ## How it works
 
-```mermaid
-flowchart TB
-    you(["📱 You, in Telegram"])
-    claude["🤖 Claude Code<br/>on the same device"]
-    github["🐙 GitHub"]
-
-    subgraph device["Your device: one background service"]
-        direction TB
-        lock{{"🔒 Owner check<br/>everyone else is ignored"}}
-
-        subgraph views["Buttons and commands"]
-            direction LR
-            v1["📋 Tasks"]
-            v2["🤖 Claude"]
-            v3["📊 Summary"]
-            v4["🐙 GitHub"]
-            v5["🔀 Pull request<br/>comment, approve, merge"]
-            v6["🎨 Theme"]
-        end
-
-        subgraph timers["Timers"]
-            direction LR
-            t1["Claude watcher<br/>every 10 seconds"]
-            t2["GitHub watcher<br/>every POLL_MINUTES"]
-            t3["Daily summary<br/>at SUMMARY_TIME"]
-        end
-
-        recorder["Recorder<br/>hooks and status line"]
-        db[("SQLite<br/>tasks, limits, sent alerts")]
-        api["GitHub client<br/>retries reading, never repeats a change"]
-        draw["Pictures and icons<br/>in your theme"]
-    end
-
-    you -->|message or button| lock --> views
-    claude -->|events| recorder --> db
-    db --> views
-    db <--> timers
-    views <--> api
-    timers <--> api
-    api <--> github
-    views --> draw
-    timers --> draw
-    draw -->|answers and alerts| you
-```
+![Structure map. Telegram messages pass the owner check and reach the buttons. Claude Code events go through the recorder to the database. Timers read the database and GitHub and send alerts.](docs/images/structure.svg)
 
 | What happens | Who handles it | What you get |
 |---|---|---|
