@@ -8,6 +8,7 @@ COMMANDS = [
     ("tasks", "Table of Claude tasks"),
     ("github", "Pull requests, notifications and invitations"),
     ("claude", "Claude usage and reset times"),
+    ("summary", "Your day: tasks, usage and GitHub"),
     ("prs", "Pull requests: comment, approve, merge"),
     ("notifications", "Unread GitHub notifications"),
     ("theme", "Change colors, icons and buttons"),
@@ -19,7 +20,7 @@ HELP_TEXT = "\n".join(f"/{name} - {text}" for name, text in COMMANDS) \
     + "\nSend any other text and I will repeat it."
 
 # The main buttons, in rows. A theme decides their icons and colors.
-ROWS = [["Tasks", "GitHub", "Claude"], ["Theme", "Help"]]
+ROWS = [["Tasks", "GitHub", "Claude"], ["Summary", "Theme", "Help"]]
 
 
 def main_buttons(theme: Theme) -> ReplyKeyboardMarkup:
