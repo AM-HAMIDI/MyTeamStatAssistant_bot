@@ -11,6 +11,12 @@ def reset_text(window: str, icons: dict) -> str:
     return f"{icons['reset']} Claude usage has reset ({WINDOW_NAMES.get(window, window)} limit)."
 
 
+def warning_text(row, icons: dict) -> str:
+    name = WINDOW_NAMES.get(row["window"], row["window"])
+    return (f"{icons['warning']} You used {row['used']:.0f}% of your {name} Claude limit. "
+            f"It resets in {duration(row['resets_at'] - time.time())}.")
+
+
 def task_text(task, show_title: bool, icons: dict) -> str:
     took = duration(task["finished_at"] - task["started_at"])
     title = f"\n{task['title']}" if show_title and task["title"] else ""

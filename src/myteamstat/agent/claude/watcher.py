@@ -1,9 +1,9 @@
-"""Sends Claude Code alerts: finished tasks, usage resets, and waiting prompts."""
+"""Sends Claude Code alerts: finished tasks, usage warnings and resets, waiting prompts."""
 import time
 
 from telegram.ext import Application, ContextTypes
 
-from myteamstat.agent.claude.messages import reset_text, task_text
+from myteamstat.agent.claude.messages import reset_text, task_text, warning_text
 from myteamstat.agent.claude.process import is_alive
 from myteamstat.themes import current_theme
 
@@ -30,6 +30,10 @@ async def check_claude(context: ContextTypes.DEFAULT_TYPE) -> None:
     for row in store.due_resets():
         await send(reset_text(row["window"], icons))
         store.mark_reset_sent(row)
+
+    for row, level in store.due_warnings(settings.claude_warn_percent):
+        await send(warning_text(row, icons))
+        store.mark_warned(row, level)
 
     fail_dead_tasks(store)
     for task in store.unannounced():
