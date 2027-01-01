@@ -3,7 +3,7 @@ import json
 import pytest
 
 from myteamstat import themes
-from myteamstat.agent.claude.example import example_board
+from myteamstat.example import example_board
 from myteamstat.handlers.basic import ROWS, main_buttons
 from myteamstat.images.task_table import draw_task_table
 

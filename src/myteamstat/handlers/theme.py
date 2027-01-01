@@ -9,7 +9,7 @@ from telegram.ext import (
     filters,
 )
 
-from myteamstat.agent.claude.example import example_board
+from myteamstat.example import example_board
 from myteamstat.handlers.basic import button, main_buttons
 from myteamstat.handlers.view import picture, replace, send
 from myteamstat.themes import Theme, all_themes, current_theme

@@ -1,6 +1,7 @@
 """Settings read from the .env file."""
 import os
 from dataclasses import dataclass
+from datetime import time
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -18,6 +19,7 @@ class Settings:
     claude_min_seconds: int = 0
     claude_show_titles: bool = False
     claude_warn_percent: tuple[int, ...] = (80, 95)
+    summary_time: time | None = None
     db_path: Path = DB_FILE
 
 
@@ -28,6 +30,15 @@ def read_levels(text: str) -> tuple[int, ...]:
     except ValueError:
         raise SystemExit(f"CLAUDE_WARN_PERCENT must look like 80,95 and not {text!r}") from None
     return tuple(level for level in levels if level > 0)
+
+
+def read_time(text: str) -> time | None:
+    if not text.strip():
+        return None
+    try:
+        return time.fromisoformat(text.strip())
+    except ValueError:
+        raise SystemExit(f"SUMMARY_TIME must look like 21:00 and not {text!r}") from None
 
 
 def load_settings() -> Settings:
@@ -45,4 +56,5 @@ def load_settings() -> Settings:
         claude_min_seconds=int(os.getenv("CLAUDE_MIN_SECONDS") or 0),
         claude_show_titles=os.getenv("CLAUDE_SHOW_TITLES") == "1",
         claude_warn_percent=read_levels(os.getenv("CLAUDE_WARN_PERCENT", "80,95")),
+        summary_time=read_time(os.getenv("SUMMARY_TIME", "")),
     )

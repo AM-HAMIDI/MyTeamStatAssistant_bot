@@ -128,6 +128,13 @@ class ClaudeStore(Store):
             "SELECT COUNT(*) FROM claude_tasks WHERE status = ? AND finished_at >= ? "
             "AND kind = 'task'", (status, since)).fetchone()[0]
 
+    def projects_since(self, since: int) -> list[sqlite3.Row]:
+        """Tasks and working time of each project, longest first."""
+        return self.connection.execute(
+            "SELECT project, COUNT(*) AS tasks, SUM(finished_at - started_at) AS seconds "
+            "FROM claude_tasks WHERE kind = 'task' AND status != 'running' AND finished_at >= ? "
+            "GROUP BY project ORDER BY seconds DESC, project", (since,)).fetchall()
+
     def unannounced(self) -> list[sqlite3.Row]:
         """Finished tasks without an alert. Subagents are only shown in the table."""
         return self.connection.execute(
