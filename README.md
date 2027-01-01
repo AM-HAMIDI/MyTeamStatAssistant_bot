@@ -143,3 +143,7 @@ Press **Theme** and choose. To make your own, see [the theme guide](src/myteamst
 | 1.0 | Task table as a picture, first release | ✅ |
 | 1.1 | Themes, limit warnings, pull request actions, daily summary, easy setup, Android package | ✅ |
 | Next | Claude alerts from several devices | planned |
+
+## License
+
+[MIT](LICENSE). The DejaVu fonts have [their own license](src/myteamstat/assets/fonts/LICENSE.txt).
