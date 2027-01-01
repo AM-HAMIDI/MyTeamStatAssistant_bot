@@ -4,58 +4,70 @@ import asyncio
 import httpx
 from telegram.ext import Application
 
+from myteamstat.github.client import problem
 from myteamstat.github.invitation import fetch_invitations, format_invitations
 from myteamstat.github.notification import fetch_unread, format_notifications
-from myteamstat.github.pr import fetch_incoming, format_prs
-from myteamstat.handlers.view import add_view
+from myteamstat.github.pr import fetch_incoming, fetch_mine, format_prs
+from myteamstat.handlers.pull_request import pr_buttons
+from myteamstat.handlers.view import add_view, github_of
 
 NO_TOKEN = "Add GITHUB_PAT to your .env file, then restart the bot."
 
 
-async def _section(fetch, to_text, settings, **options) -> str:
-    try:
-        return to_text(await fetch(settings.github_token, settings.proxy_url, **options))
-    except httpx.HTTPStatusError as error:
-        return f"GitHub returned error {error.response.status_code}. Check your token."
-    except httpx.HTTPError:
-        return "Could not reach GitHub. Check your network or proxy."
+def _format_mine(prs: list[dict]) -> str:
+    return format_prs(prs, "Your open pull requests:", "You have no open pull requests.")
 
 
-async def _invitations(settings) -> str:
+async def _section(request, to_text) -> tuple[str, list]:
+    """The text, and the items behind it."""
     try:
-        items = await fetch_invitations(settings.github_token, settings.proxy_url)
+        items = await request
+    except httpx.HTTPError as error:
+        return problem(error), []
+    return to_text(items), items
+
+
+async def _invitations(github) -> tuple[str, list]:
+    try:
+        items = await fetch_invitations(github)
     except httpx.HTTPStatusError as error:
         if error.response.status_code == 404:
-            return "Invitations: your token needs the repo:invite scope."
-        return f"Invitations: GitHub returned error {error.response.status_code}."
-    except httpx.HTTPError:
-        return "Invitations: could not reach GitHub."
-    return format_invitations(items[:5]) if items else "No repository invitations."
+            return "Invitations: your token needs the repo:invite scope.", []
+        return f"Invitations: {problem(error)}", []
+    except httpx.HTTPError as error:
+        return f"Invitations: {problem(error)}", []
+    return format_invitations(items[:5]) if items else "No repository invitations.", []
 
 
 async def everything(bot_data: dict) -> dict:
-    settings = bot_data["settings"]
-    if not settings.github_token:
+    if not bot_data["settings"].github_token:
         return {"text": NO_TOKEN}
-    # Five of each keeps the message below Telegram's length limit
-    return {"text": "\n\n".join(await asyncio.gather(
-        _section(fetch_incoming, format_prs, settings, limit=5),
-        _section(fetch_unread, format_notifications, settings, limit=5),
-        _invitations(settings)))}
+    github = github_of(bot_data)
+    # Few of each keeps the message below Telegram's length limit
+    incoming, unread, invitations = await asyncio.gather(
+        _section(fetch_incoming(github, limit=5), format_prs),
+        _section(fetch_unread(github, limit=5), format_notifications),
+        _invitations(github))
+    return {"text": "\n\n".join([incoming[0], unread[0], invitations[0]]),
+            "buttons": pr_buttons(bot_data["store"], incoming[1])}
 
 
 async def prs(bot_data: dict) -> dict:
-    settings = bot_data["settings"]
-    if not settings.github_token:
+    if not bot_data["settings"].github_token:
         return {"text": NO_TOKEN}
-    return {"text": await _section(fetch_incoming, format_prs, settings, limit=10)}
+    github = github_of(bot_data)
+    incoming, mine = await asyncio.gather(
+        _section(fetch_incoming(github, limit=6), format_prs),
+        _section(fetch_mine(github, limit=6), _format_mine))
+    return {"text": f"{incoming[0]}\n\n{mine[0]}",
+            "buttons": pr_buttons(bot_data["store"], incoming[1] + mine[1])}
 
 
 async def notifications(bot_data: dict) -> dict:
-    settings = bot_data["settings"]
-    if not settings.github_token:
+    if not bot_data["settings"].github_token:
         return {"text": NO_TOKEN}
-    return {"text": await _section(fetch_unread, format_notifications, settings, limit=10)}
+    text, _ = await _section(fetch_unread(github_of(bot_data), limit=10), format_notifications)
+    return {"text": text}
 
 
 def register(app: Application) -> None:

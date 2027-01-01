@@ -6,7 +6,9 @@ import pytest
 
 from myteamstat.config import Settings
 from myteamstat.database.github import NotificationStore
+from myteamstat.database.settings import SettingsStore
 from myteamstat.github import watcher
+from myteamstat.github.client import GitHub
 
 ITEM = {"id": "1", "updated_at": "2027-01-01T10:00:00Z", "reason": "mention",
         "repository": {"full_name": "me/app"}, "subject": {"title": "Fix bug"}}
@@ -20,7 +22,7 @@ INVITE = {"id": "invite:3", "updated_at": "2027-01-01T10:00:00Z", "repo": "org/t
 @pytest.fixture
 def github(monkeypatch):
     """A fake GitHub. Replace a list with an exception to make that check fail."""
-    fake = SimpleNamespace(unread=[], prs=[], invitations=[], messages=[])
+    fake = SimpleNamespace(unread=[], prs=[], invitations=[], refused=([], []), messages=[])
 
     def reader(name):
         async def fetch(*args, **kwargs):
@@ -33,17 +35,19 @@ def github(monkeypatch):
     async def add_branches(pr, *args):
         return {**pr, "head": "sam:login", "base": "main"}
 
-    async def send_message(chat_id, text):
+    async def send_message(chat_id, text, reply_markup=None):
         fake.messages.append(text)
 
     monkeypatch.setattr(watcher, "fetch_unread", reader("unread"))
     monkeypatch.setattr(watcher, "fetch_incoming", reader("prs"))
     monkeypatch.setattr(watcher, "fetch_invitations", reader("invitations"))
+    monkeypatch.setattr(watcher, "fetch_refused", reader("refused"))
     monkeypatch.setattr(watcher, "add_branches", add_branches)
     context = SimpleNamespace(
         bot=SimpleNamespace(send_message=send_message),
         bot_data={"settings": Settings(token="x", owner_id=1, github_token="y"),
-                  "store": NotificationStore(":memory:")})
+                  "store": NotificationStore(":memory:"),
+                  "settings_store": SettingsStore(":memory:")})
     fake.check = lambda: asyncio.run(watcher.check_github(context))
     return fake
 
@@ -96,3 +100,61 @@ def test_one_failed_check_does_not_stop_the_others(github):
     github.unread = [ITEM]
     github.check()
     assert len(github.messages) == 1
+
+
+REFUSED = {**PR, "changed_at": "2027-01-01T11:00:00Z"}
+
+
+@pytest.fixture
+def answers(monkeypatch):
+    """What GitHub says about your refused pull request."""
+    data = {
+        "/user": {"login": "me"},
+        "/repos/me/app/pulls/7/reviews": [
+            {"id": 1, "state": "APPROVED", "user": {"login": "ann"}},
+            {"id": 2, "state": "CHANGES_REQUESTED", "user": {"login": "bob"},
+             "body": "Please add tests", "submitted_at": "2027-01-01T11:00:00Z"}],
+        "/repos/me/app/pulls/7/reviews/2/comments": [
+            {"path": "login.py", "line": 12, "body": "This can be None"}],
+        "/repos/me/app/issues/7": {"closed_by": {"login": "bob"}, "comments": 1,
+                                   "closed_at": "2027-01-01T11:00:00Z"},
+        "/repos/me/app/issues/7/comments": [{"user": {"login": "bob"}, "body": "Out of scope"}]}
+    requests = []
+
+    def respond(request):
+        requests.append(request.url.path)
+        return httpx.Response(200, json=data[request.url.path])
+
+    monkeypatch.setattr(watcher, "github_of",
+                        lambda _: GitHub("abc", transport=httpx.MockTransport(respond)))
+    return SimpleNamespace(data=data, requests=requests)
+
+
+def test_requested_changes_are_explained_once(github, answers):
+    github.refused = ([REFUSED], [])
+    github.check()
+    count = len(answers.requests)
+    github.check()
+    assert len(answers.requests) == count  # nothing new, so nothing is read again
+    assert len(github.messages) == 1
+    for part in ("bob requested changes", "Please add tests", "login.py:12", "This can be None"):
+        assert part in github.messages[0]
+
+    github.refused = ([{**REFUSED, "changed_at": "2027-01-01T12:00:00Z"}], [])
+    github.check()  # a comment arrived, but no new review
+    assert len(github.messages) == 1
+
+
+def test_closed_without_merge_shows_the_last_comment(github, answers):
+    github.refused = ([], [REFUSED])
+    github.check()
+    github.check()
+    assert len(github.messages) == 1
+    assert "without a merge by bob" in github.messages[0] and "Out of scope" in github.messages[0]
+
+
+def test_closing_it_yourself_sends_nothing(github, answers):
+    answers.data["/repos/me/app/issues/7"]["closed_by"]["login"] = "me"
+    github.refused = ([], [REFUSED])
+    github.check()
+    assert github.messages == []
